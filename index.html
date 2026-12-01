@@ -1,4 +1,6 @@
 
+HTML icon
+index-v10
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -176,6 +178,8 @@
   }
   .upload-btn:hover { background: var(--navy-light); box-shadow: var(--shadow-sm); }
   .upload-btn:active { transform: scale(0.98); }
+  .upload-btn.btn-comp { background: var(--green); }
+  .upload-btn.btn-comp:hover { background: #166534; }
   .upload-card.syncing { background: var(--amber-bg); border: 1.5px solid var(--amber); }
   .upload-card.syncing h2, .upload-card.syncing p { color: var(--amber); }
   .upload-card.syncing .upload-btn { background: var(--amber); }
@@ -573,15 +577,17 @@
   </div>
 </header>
 
-<!-- SMART UPLOAD BAR (AUTO-DETECTS FORM 2 PENDING OR COMPLETED · DRAG & DROP ENABLED) -->
+<!-- DUAL UPLOAD BAR (FORM 2 PENDING + FORM 2 COMPLETED · AUTO-DETECT + GOOGLE SHEETS SYNC) -->
 <section class="upload-card no-print" id="uploadCard" aria-label="Excel File Upload">
   <div class="upload-info">
-    <h2 id="uploadTitle">Upload latest Form 2 Pending (or Completed) Excel</h2>
+    <h2 id="uploadTitle">Upload Form 2 Pending or Form 2 Completed Excel</h2>
     <p id="dataSourceLabel" aria-live="polite">Preloaded: As on 26/11/2026 (319 Supervision Pending · 837/2,858 District Completed · 12 F1 Pending in K.R. Pet)</p>
   </div>
   <div class="upload-actions">
-    <label for="excelUpload" class="upload-btn" role="button" tabindex="0">Upload Excel (.xlsx)</label>
-    <input type="file" id="excelUpload" accept=".xlsx,.xls" onchange="handleExcelUpload(event)">
+    <label for="excelUploadPending" class="upload-btn" role="button" tabindex="0">Form 2 Pending (.xlsx)</label>
+    <input type="file" id="excelUploadPending" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)">
+    <label for="excelUploadCompleted" class="upload-btn btn-comp" role="button" tabindex="0">Form 2 Completed (.xlsx)</label>
+    <input type="file" id="excelUploadCompleted" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)">
   </div>
 </section>
 
@@ -728,7 +734,7 @@
 /* ================= CONFIG & EMBEDDED BASELINE DATA ================= */
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxWWMjOAX0ZUZCNePJxBBYroc9kyb6VEq2oRUkWiQYL0CglRFwKadsUtxTdlf0wiXf1-A/exec";
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB safety limit
-const FETCH_TIMEOUT_MS = 12000;
+const FETCH_TIMEOUT_MS = 25000;
 const PAGE_SIZE = 100;
 const DEFAULT_BANNER_TEXT = 'Preloaded: As on 26/11/2026 (319 Supervision Pending · 837/2,858 District Completed · 12 F1 Pending in K.R. Pet)';
 
@@ -1615,12 +1621,16 @@ function processExcelFile(file) {
         SUP_DATA = SUP_DATA.filter(x => !compIds.has(x.id));
 
         const savedAt = await saveLocalCache(file.name, 'completed');
-        applyLoadedUI('Loaded Form 2 Completed Excel', file.name, `${COMP_DATA.length} Completed`, savedAt);
         populateSupTaluks();
         populateProgFilters();
         renderSupervision();
         renderProgress();
-        showToast(`Updated Progress: ${COMP_DATA.length} Form 2 completed records loaded.`);
+        if (GAS_WEB_APP_URL && navigator.onLine) {
+          saveOnlineToGoogleSheet('completed', file.name, `${COMP_DATA.length} Completed`);
+        } else {
+          applyLoadedUI('Loaded Form 2 Completed Excel (Saved Locally)', file.name, `${COMP_DATA.length} Completed`, savedAt);
+          showToast(`Updated Progress: ${COMP_DATA.length} Form 2 completed records loaded.`);
+        }
       } else {
         const supMatched = new Map();
         const allPendSeen = new Set();
@@ -1672,7 +1682,7 @@ function processExcelFile(file) {
         renderSupervision();
         renderProgress();
         if (GAS_WEB_APP_URL && navigator.onLine) {
-          saveOnlineToGoogleSheet(SUP_DATA, file.name, allPendSeen.size);
+          saveOnlineToGoogleSheet('pending', file.name, `${SUP_DATA.length} Sup Pending · ${allPendSeen.size} Total Pending`);
         } else {
           applyLoadedUI('Loaded Form 2 Pending Excel (Saved Locally)', file.name, `${SUP_DATA.length} Sup Pending · ${allPendSeen.size} Total Pending`, savedAt);
           showToast(`Updated: ${SUP_DATA.length} supervision & ${allPendSeen.size} total pending.`);
@@ -1713,7 +1723,7 @@ function applyLoadedUI(titleText, fileName, summaryText, savedAt) {
 function resetUploadCardVisual() {
   const card = document.getElementById('uploadCard');
   card.classList.remove('syncing', 'loaded');
-  document.getElementById('uploadTitle').textContent = 'Upload latest Form 2 Pending (or Completed) Excel';
+  document.getElementById('uploadTitle').textContent = 'Upload Form 2 Pending or Form 2 Completed Excel';
   document.getElementById('dataSourceLabel').textContent = DEFAULT_BANNER_TEXT;
 }
 
@@ -1740,28 +1750,38 @@ async function loadLocalCache() {
   applyLoadedUI('Loaded cached Excel', p.fileName || 'Saved Excel', `${SUP_DATA.length} Sup Pending · ${COMP_DATA.length} Completed`, p.savedAt || '');
 }
 
-async function saveOnlineToGoogleSheet(dataArr, fileName, totalPend) {
-  setSyncingUI('Saving to Google Sheet...', `${fileName} (${dataArr.length} Sup Pending)`);
+async function saveOnlineToGoogleSheet(kind, fileName, summaryText) {
+  const label = kind === 'completed' ? 'Form 2 Completed' : 'Form 2 Pending';
+  setSyncingUI(`Saving ${label} to Google Sheet...`, `${fileName} (${summaryText})`);
   try {
-    const cleanArr = dataArr.map(({ _q, ...rest }) => rest);
+    const cleanSup = SUP_DATA.map(({ _q, ...rest }) => rest);
+    const bodyObj = {
+      kind,
+      fileName,
+      data: cleanSup,
+      talukStats: TALUK_STATS
+    };
+    if (kind === 'completed') {
+      bodyObj.compData = COMP_DATA.map(({ _q, ...rest }) => rest);
+    }
     const resp = await fetchWithTimeout(GAS_WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fileName, data: cleanArr })
+      body: JSON.stringify(bodyObj)
     });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const res = await resp.json();
     if (res && res.status === 'ok') {
       const savedAt = res.savedAt || formatNowIST();
-      await saveLocalCache(fileName, 'pending', savedAt);
-      applyLoadedUI('Loaded new Excel (Saved Online)', fileName, `${dataArr.length} Sup Pending · ${totalPend} Total Pending`, savedAt);
-      showToast(`Saved online to Google Sheet (${dataArr.length} supervision pending).`);
+      await saveLocalCache(fileName, kind, savedAt);
+      applyLoadedUI(`Loaded ${label} (Saved Online)`, fileName, summaryText, savedAt);
+      showToast(`Saved ${label} online to Google Sheet.`);
     } else {
       throw new Error((res && res.message) || 'Sync rejected');
     }
   } catch (err) {
     console.error('Online save failed:', err);
-    applyLoadedUI('Loaded new Excel (Saved Locally)', fileName, `${dataArr.length} Sup Pending · ${totalPend} Total Pending`, formatNowIST());
+    applyLoadedUI(`Loaded ${label} (Saved Locally)`, fileName, summaryText, formatNowIST());
     showToast('Saved locally. Online sync timed out or failed.');
   }
 }
@@ -1772,13 +1792,33 @@ async function loadOnlineFromGoogleSheet() {
     const resp = await fetchWithTimeout(GAS_WEB_APP_URL + '?t=' + Date.now());
     if (!resp.ok) return;
     const res = await resp.json();
-    if (res && res.status === 'ok' && Array.isArray(res.data) && res.data.length > 0) {
+    if (!res || res.status !== 'ok') return;
+
+    let updated = false;
+    if (Array.isArray(res.data) && res.data.length > 0) {
       SUP_DATA = res.data;
       indexSearchFields(SUP_DATA);
-      await saveLocalCache(res.fileName || 'Latest Form 2 List', 'pending', res.savedAt || '');
-      applyLoadedUI('Loaded new Excel (Online)', res.fileName || 'Latest Form 2 List', `${SUP_DATA.length} Sup Pending`, res.savedAt || '');
+      updated = true;
+    }
+    if (Array.isArray(res.compData) && res.compData.length > 0) {
+      COMP_DATA = res.compData;
+      indexSearchFields(COMP_DATA);
+      updated = true;
+    }
+    if (Array.isArray(res.talukStats) && res.talukStats.length === 7) {
+      TALUK_STATS = res.talukStats;
+      updated = true;
+    }
+
+    if (updated) {
+      const latestFile = res.compFileName || res.fileName || 'Google Sheet Sync';
+      const latestTime = res.compSavedAt || res.savedAt || '';
+      await saveLocalCache(latestFile, 'online', latestTime);
+      applyLoadedUI('Synced Online (Google Sheet)', latestFile, `${SUP_DATA.length} Sup Pending · ${COMP_DATA.length} Completed`, latestTime);
       populateSupTaluks();
+      populateProgFilters();
       renderSupervision();
+      if (activeModule === 'prog') renderProgress();
     }
   } catch (err) {
     console.warn('Online sync fetch skipped:', err);
@@ -1819,12 +1859,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   indexSearchFields(COMP_DATA);
   indexSearchFields(F1_PEND_DATA);
 
-  // Keyboard support for Upload label
-  document.querySelector('.upload-btn').addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      document.getElementById('excelUpload').click();
-    }
+  // Keyboard support for Upload labels
+  document.querySelectorAll('.upload-btn').forEach(btn => {
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const targetId = btn.getAttribute('for');
+        if (targetId) document.getElementById(targetId).click();
+      }
+    });
   });
 
   initDragAndDrop();
@@ -1842,3 +1885,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+Generating a downloadable document
