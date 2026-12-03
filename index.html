@@ -2,7 +2,7 @@
 
 
 HTML icon
-index-v15
+index-v16
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -247,9 +247,13 @@ index-v15
   .btn-pdf:disabled { opacity: 0.65; cursor: wait; }
   .f2-subtabs {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .f2-subtabs { gap: 6px; }
+    .f2-subtab { padding: 8px 6px; font-size: 0.76rem; }
   }
   .f2-subtab {
     padding: 9px 12px;
@@ -269,6 +273,10 @@ index-v15
     color: #fff;
     border-color: var(--navy);
     box-shadow: var(--shadow-sm);
+  }
+  .f2-subtab.active[data-f2sub="schedule"] {
+    background: var(--blue);
+    border-color: var(--blue);
   }
   .f2-subtab.active[data-f2sub="completed"] {
     background: var(--green);
@@ -399,7 +407,26 @@ index-v15
   .pill[data-tab="today"].active { background: var(--red); border-color: var(--red); }
   .pill[data-tab="tomorrow"].active { background: var(--amber); border-color: var(--amber); }
   .pill[data-tab="next3"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-tab="next7"].active { background: #0f766e; border-color: #0f766e; }
   .pill[data-tab="overdue"].active { background: var(--purple); border-color: var(--purple); }
+  .pill[data-tab="completed"] { border-color: var(--green-border); color: var(--green); }
+  .pill[data-tab="completed"].active { background: var(--green); border-color: var(--green); color: #fff; }
+  .pill[data-stab="today"].active { background: var(--red); border-color: var(--red); }
+  .pill[data-stab="tomorrow"].active { background: var(--amber); border-color: var(--amber); }
+  .pill[data-stab="next3"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-stab="next7"].active { background: #0f766e; border-color: #0f766e; }
+  .pill[data-stab="overdue"].active { background: var(--purple); border-color: var(--purple); }
+  .sched-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-light);
+  }
+  @media (max-width: 600px) {
+    .sched-filters { grid-template-columns: minmax(0, 1fr); }
+  }
   .pill[data-ptab="today"].active { background: var(--green); border-color: var(--green); }
   .pill[data-ptab="yesterday"].active { background: var(--blue); border-color: var(--blue); }
   .pill[data-ptab="daybefore"].active { background: var(--purple); border-color: var(--purple); }
@@ -647,7 +674,7 @@ index-v15
 
   @page { size: A4 portrait; margin: 10mm; }
   @media print {
-    .upload-grid, .upload-card, .module-tabs, .selector-bar, .pills, .prog-filters, .pw-filters, .f2-subtabs, .actions-bar, .load-more-bar, .net-pill, .no-print { display: none !important; }
+    .upload-grid, .upload-card, .module-tabs, .selector-bar, .pills, .prog-filters, .pw-filters, .sched-filters, .f2-subtabs, .actions-bar, .load-more-bar, .net-pill, .no-print { display: none !important; }
     .mobile-list { display: none !important; }
     .desktop-table { display: block !important; }
     body { padding: 0; font-size: 11px; }
@@ -737,6 +764,7 @@ index-v15
     <button type="button" class="pill" data-tab="next3" onclick="switchSupTab('next3')">Next 3 Days <span class="cnt" id="cnt-next3">0</span></button>
     <button type="button" class="pill" data-tab="overdue" onclick="switchSupTab('overdue')">Overdue <span class="cnt" id="cnt-overdue">0</span></button>
     <button type="button" class="pill" data-tab="all" onclick="switchSupTab('all')">All Pending <span class="cnt" id="cnt-all">0</span></button>
+    <button type="button" class="pill" data-tab="completed" onclick="switchSupTab('completed')">Sup Form 2 Completed <span class="cnt" id="cnt-supcomp">0</span></button>
   </div>
 
   <div id="contentArea"></div>
@@ -809,6 +837,7 @@ index-v15
 <section class="module-view" id="view-f2pend" role="tabpanel" aria-labelledby="modBtn-f2pend">
   <div class="f2-subtabs no-print" role="tablist" aria-label="Form 2 Progress Views">
     <button type="button" class="f2-subtab active" id="f2SubBtn-pending" data-f2sub="pending" role="tab" aria-selected="true" onclick="switchF2SubTab('pending')">Form 2 Pending (PW-wise)</button>
+    <button type="button" class="f2-subtab" id="f2SubBtn-schedule" data-f2sub="schedule" role="tab" aria-selected="false" onclick="switchF2SubTab('schedule')">Harvest Schedule</button>
     <button type="button" class="f2-subtab" id="f2SubBtn-completed" data-f2sub="completed" role="tab" aria-selected="false" onclick="switchF2SubTab('completed')">Form 2 Completed</button>
   </div>
 
@@ -854,7 +883,46 @@ index-v15
     </div>
   </div>
 
-  <!-- SUB-VIEW B: FORM 2 COMPLETED -->
+  <!-- SUB-VIEW B: FORM 2 HARVEST SCHEDULE (TODAY / TOMORROW / NEXT 3 / NEXT 7 / OVERDUE / ALL) -->
+  <div class="f2-subview" id="f2SubView-schedule">
+    <div class="group-card" id="f2ScheduleCard">
+      <div class="group-hdr">
+        <div class="group-hdr-left">
+          <h3>Form 2 Pending — Harvest Schedule</h3>
+          <span class="group-sub">All pending Form 2 experiments grouped by harvest timeline</span>
+        </div>
+        <button type="button" class="btn-sec no-print" onclick="exportF2ScheduleCSV()">Export Tab CSV</button>
+      </div>
+      <div style="padding:10px 14px 2px;" class="no-print">
+        <div class="pills" style="margin-bottom:6px;" role="tablist" aria-label="Harvest Schedule Date Filter">
+          <button type="button" class="pill active" data-stab="today" onclick="switchSchedTab('today')">Today <span class="cnt" id="scnt-today">0</span></button>
+          <button type="button" class="pill" data-stab="tomorrow" onclick="switchSchedTab('tomorrow')">Tomorrow <span class="cnt" id="scnt-tomorrow">0</span></button>
+          <button type="button" class="pill" data-stab="next3" onclick="switchSchedTab('next3')">Next 3 Days <span class="cnt" id="scnt-next3">0</span></button>
+          <button type="button" class="pill" data-stab="next7" onclick="switchSchedTab('next7')">Next 7 Days <span class="cnt" id="scnt-next7">0</span></button>
+          <button type="button" class="pill" data-stab="overdue" onclick="switchSchedTab('overdue')">Overdue <span class="cnt" id="scnt-overdue">0</span></button>
+          <button type="button" class="pill" data-stab="all" onclick="switchSchedTab('all')">All Pending <span class="cnt" id="scnt-all">0</span></button>
+        </div>
+      </div>
+      <div class="sched-filters no-print">
+        <select id="schedFilterTaluk" aria-label="Filter by Taluk" onchange="onSchedTalukChange()">
+          <option value="ALL">All 7 Taluks</option>
+        </select>
+        <select id="schedFilterCrop" aria-label="Filter by Crop" onchange="resetSchedLimitAndRender()">
+          <option value="ALL">All Crops</option>
+        </select>
+        <select id="schedFilterDept" aria-label="Filter by Department" onchange="resetSchedLimitAndRender()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div id="f2ScheduleArea"></div>
+    </div>
+
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+
+  <!-- SUB-VIEW C: FORM 2 COMPLETED -->
   <div class="f2-subview" id="f2SubView-completed">
     <div class="group-card" id="completedDetailsCard">
       <div class="group-hdr">
@@ -1150,6 +1218,7 @@ function switchModule(mod, skipHash) {
     renderProgress();
   } else if (activeModule === 'f2pend') {
     if (activeF2SubTab === 'completed') renderCompletedList();
+    else if (activeF2SubTab === 'schedule') renderF2Schedule();
     else renderPwPending();
   } else {
     renderSupervision();
@@ -1200,10 +1269,44 @@ function normalizeSupRecords(arr) {
 }
 
 /* ================= MODULE 1: SUPERVISION TRACKER ================= */
+function getCompIdSet() {
+  const s = new Set();
+  for (let i = 0; i < COMP_DATA.length; i++) s.add(String(COMP_DATA[i].id));
+  return s;
+}
+
+function getSupCompletedAll() {
+  const out = [];
+  for (let i = 0; i < COMP_DATA.length; i++) {
+    const r = COMP_DATA[i];
+    const baseRole = SUPERVISION_MAP[String(r.id)];
+    if (!baseRole) continue;
+    const sup = resolveSupervisorLabel(baseRole, r.taluk);
+    out.push({ ...r, sup });
+  }
+  return out;
+}
+
+function getSupCompletedFiltered() {
+  const sup = document.getElementById('filterSup').value;
+  const tlk = document.getElementById('filterTaluk').value;
+  return getSupCompletedAll().filter(d => {
+    if (sup === 'ASO_ALL') {
+      if (!d.sup || !d.sup.startsWith('ASO')) return false;
+    } else if (sup !== 'ALL' && d.sup !== sup) {
+      return false;
+    }
+    if (tlk !== 'ALL' && d.taluk !== tlk) return false;
+    return true;
+  });
+}
+
 function populateSupTaluks() {
   const sel = document.getElementById('filterTaluk');
   const current = sel.value;
-  const taluks = [...new Set(SUP_DATA.map(d => d.taluk).filter(Boolean))].sort();
+  const tSet = new Set(SUP_DATA.map(d => d.taluk).filter(Boolean));
+  getSupCompletedAll().forEach(d => { if (d.taluk) tSet.add(d.taluk); });
+  const taluks = [...tSet].sort();
   sel.innerHTML = '<option value="ALL">All Taluks</option>' +
     taluks.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
   if (taluks.includes(current)) sel.value = current;
@@ -1221,8 +1324,8 @@ function getBadge(diff) {
   if (diff === null) return '<span class="badge b-future">NO DATE</span>';
   if (diff === 0) return '<span class="badge b-today">TODAY</span>';
   if (diff === 1) return '<span class="badge b-tomorrow">TOMORROW</span>';
-  if (diff >= 2 && diff <= 3) return `<span class="badge b-upcoming">IN ${diff} DAYS</span>`;
-  if (diff > 3) return `<span class="badge b-future">IN ${diff}d</span>`;
+  if (diff >= 2 && diff <= 7) return `<span class="badge b-upcoming">IN ${diff} DAYS</span>`;
+  if (diff > 7) return `<span class="badge b-future">IN ${diff}d</span>`;
   return `<span class="badge b-overdue">${Math.abs(diff)}d OVERDUE</span>`;
 }
 
@@ -1237,7 +1340,9 @@ function switchSupTab(tab) {
 function getSupBaseFiltered() {
   const sup = document.getElementById('filterSup').value;
   const tlk = document.getElementById('filterTaluk').value;
+  const compIds = getCompIdSet();
   return SUP_DATA.filter(d => {
+    if (compIds.has(String(d.id))) return false;
     if (sup === 'ASO_ALL') {
       if (!d.sup || !d.sup.startsWith('ASO')) return false;
     } else if (sup !== 'ALL' && d.sup !== sup) {
@@ -1262,10 +1367,10 @@ function getTalukSortRank(grp, tab) {
 
 function renderSupervision() {
   const base = getSupBaseFiltered();
+  const supCompRows = getSupCompletedFiltered();
   let cToday = 0, cTom = 0, cNext3 = 0, cOver = 0;
   const items = [];
 
-  // Single-pass count + active tab selection
   for (let i = 0; i < base.length; i++) {
     const d = base[i];
     const diff = daysDiffFromToday(d.date);
@@ -1274,14 +1379,15 @@ function renderSupervision() {
     if (diff !== null && diff >= 1 && diff <= 3) cNext3++;
     if (diff !== null && diff < 0) cOver++;
 
-    const match =
-      activeSupTab === 'all' ||
-      (activeSupTab === 'today' && diff === 0) ||
-      (activeSupTab === 'tomorrow' && diff === 1) ||
-      (activeSupTab === 'next3' && diff !== null && diff >= 1 && diff <= 3) ||
-      (activeSupTab === 'overdue' && diff !== null && diff < 0);
-
-    if (match) items.push({ ...d, diff });
+    if (activeSupTab !== 'completed') {
+      const match =
+        activeSupTab === 'all' ||
+        (activeSupTab === 'today' && diff === 0) ||
+        (activeSupTab === 'tomorrow' && diff === 1) ||
+        (activeSupTab === 'next3' && diff !== null && diff >= 1 && diff <= 3) ||
+        (activeSupTab === 'overdue' && diff !== null && diff < 0);
+      if (match) items.push({ ...d, diff });
+    }
   }
 
   document.getElementById('cnt-today').textContent = cToday;
@@ -1289,15 +1395,111 @@ function renderSupervision() {
   document.getElementById('cnt-next3').textContent = cNext3;
   document.getElementById('cnt-overdue').textContent = cOver;
   document.getElementById('cnt-all').textContent = base.length;
+  const compCntEl = document.getElementById('cnt-supcomp');
+  if (compCntEl) compCntEl.textContent = supCompRows.length;
 
   const area = document.getElementById('contentArea');
+  const curSupVal = document.getElementById('filterSup').value;
+  const showSupCol = (curSupVal === 'ALL' || curSupVal === 'ASO_ALL');
+
+  // Render Sup Form 2 Completed view
+  if (activeSupTab === 'completed') {
+    if (supCompRows.length === 0) {
+      area.innerHTML = `<div class="empty">No completed supervision experiments found for this selection.</div>`;
+      return;
+    }
+    const grouped = Object.create(null);
+    supCompRows.forEach(item => {
+      const key = item.taluk || 'Unknown';
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(item);
+    });
+    const sortedTaluks = Object.keys(grouped).sort((a, b) => (matchTalukId(a) || 99) - (matchTalukId(b) || 99) || a.localeCompare(b));
+
+    let html = '';
+    sortedTaluks.forEach(tlk => {
+      const grp = grouped[tlk];
+      grp.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || a.id - b.id);
+      const supCounts = {};
+      grp.forEach(x => supCounts[x.sup] = (supCounts[x.sup] || 0) + 1);
+      const sub = Object.entries(supCounts).map(([k, v]) => `${escapeHtml(k)}: ${v}`).join(' · ');
+      const siMob = sanitizePhone(TALUK_SI_MOBILE[tlk] || '');
+      const siHtml = siMob ? `<a class="si-phone-badge" href="tel:${siMob}">SI: ${escapeHtml(siMob)}</a>` : '';
+
+      const mobileCards = grp.map(r => {
+        const ph = sanitizePhone(r.phone);
+        return `
+        <div class="exp-item">
+          <div class="exp-top">
+            <div class="exp-left">
+              <span class="badge b-done">DONE</span>
+              <span class="exp-date">${escapeHtml(r.date_disp || '-')}</span>
+              ${showSupCol ? `<span class="badge b-sup">${escapeHtml(r.sup)}</span>` : ''}
+            </div>
+            <span class="exp-id">#${escapeHtml(r.id)}</span>
+          </div>
+          <div class="exp-mid"><strong>${escapeHtml(r.village)}</strong> · ${escapeHtml(r.crop)}</div>
+          <div class="exp-meta">${escapeHtml(r.hobli)}${r.syno ? ` · Sy: ${escapeHtml(r.syno)}` : ''}${r.yld ? ` · <strong class="yield-strong">Yield: ${escapeHtml(r.yld)}</strong>` : ''}</div>
+          <div class="exp-bottom">
+            <span class="pw-name">${escapeHtml(r.pw)}</span>
+            ${ph ? `<a class="call-btn" href="tel:${ph}">Call ${escapeHtml(ph)}</a>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      const tableRows = grp.map((r, i) => {
+        const ph = sanitizePhone(r.phone);
+        return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><span class="badge b-done">DONE</span></td>
+          <td><strong>${escapeHtml(r.date_disp || '-')}</strong></td>
+          ${showSupCol ? `<td><span class="badge b-sup">${escapeHtml(r.sup)}</span></td>` : ''}
+          <td><strong>${escapeHtml(r.id)}</strong></td>
+          <td>${escapeHtml(r.hobli)}</td>
+          <td>${escapeHtml(r.village)}</td>
+          <td>${escapeHtml(r.crop)}</td>
+          <td>${escapeHtml(r.syno || '-')}</td>
+          <td class="num"><strong class="yield-strong">${escapeHtml(r.yld || '-')}</strong></td>
+          <td class="num">${escapeHtml(r.avgYld || '-')}</td>
+          <td>${escapeHtml(r.pw)}</td>
+          <td>${ph ? `<a class="phone-link" href="tel:${ph}">${escapeHtml(ph)}</a>` : '-'}</td>
+        </tr>`;
+      }).join('');
+
+      html += `
+        <div class="group-card">
+          <div class="group-hdr">
+            <div class="group-hdr-left">
+              <h3>${escapeHtml(tlk)} — Completed (${grp.length})</h3>
+              <span class="group-sub">${sub}</span>
+            </div>
+            ${siHtml}
+          </div>
+          <div class="mobile-list">${mobileCards}</div>
+          <div class="desktop-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Status</th><th>Harvest Date</th>
+                  ${showSupCol ? '<th>Supervisor</th>' : ''}
+                  <th>Exp ID</th><th>Hobli / GP</th><th>Village</th><th>Crop</th><th>Survey No</th><th class="num">Yield</th><th class="num">Avg/Ha</th><th>PW Name</th><th>PW Phone</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    });
+    area.innerHTML = html;
+    return;
+  }
+
   if (items.length === 0) {
     area.innerHTML = `<div class="empty">No pending supervision experiments found for this selection.</div>`;
     return;
   }
 
-  const curSupVal = document.getElementById('filterSup').value;
-  const showSupCol = (curSupVal === 'ALL' || curSupVal === 'ASO_ALL');
   const grouped = Object.create(null);
   items.forEach(item => {
     const key = item.taluk || 'Unknown';
@@ -1398,6 +1600,19 @@ function renderSupervision() {
 }
 
 function exportSupCSV() {
+  if (activeSupTab === 'completed') {
+    const rows = getSupCompletedFiltered();
+    if (rows.length === 0) { showToast('No rows to export.'); return; }
+    const headers = ['Taluk','Taluk SI Mobile','Supervisor','Experiment ID','Harvest Date','Hobli/GP','Village','Crop','Survey No','Yield','Avg Yield/Ha','PW Name','PW Phone','Department','Designation'];
+    const csv = [headers.join(',')].concat(rows.map(r =>
+      [r.taluk, TALUK_SI_MOBILE[r.taluk] || '', r.sup, r.id, r.date_disp, r.hobli, r.village, r.crop, r.syno, r.yld, r.avgYld, r.pw, r.phone, r.dept, r.desig]
+        .map(safeCsvCell).join(',')
+    )).join('\n');
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    triggerBlobDownload(blob, `Mandya_Supervision_Completed_${TODAY_ISO}.csv`);
+    return;
+  }
+
   const base = getSupBaseFiltered();
   const rows = base.filter(d => {
     const diff = daysDiffFromToday(d.date);
@@ -1436,7 +1651,7 @@ function populateProgFilters() {
 let activeF2SubTab = 'pending';
 
 function switchF2SubTab(sub) {
-  activeF2SubTab = sub === 'completed' ? 'completed' : 'pending';
+  activeF2SubTab = (sub === 'completed' || sub === 'schedule') ? sub : 'pending';
   document.querySelectorAll('.f2-subtab').forEach(el => {
     const isAct = el.dataset.f2sub === activeF2SubTab;
     el.classList.toggle('active', isAct);
@@ -1447,6 +1662,8 @@ function switchF2SubTab(sub) {
   });
   if (activeF2SubTab === 'completed') {
     renderCompletedList();
+  } else if (activeF2SubTab === 'schedule') {
+    renderF2Schedule();
   } else {
     renderPwPending();
   }
@@ -1747,7 +1964,10 @@ function exportCompletedCSV() {
 }
 
 
-/* ================= MODULE 3: FORM 2 PROGRESS — PW PENDING TABLE & PDF ================= */
+/* ================= MODULE 3: FORM 2 PROGRESS — PW SUMMARY, SCHEDULE & PDF ================= */
+let activeSchedTab = 'today';
+let schedVisibleLimit = PAGE_SIZE;
+
 function normalizeCropName(c) {
   return String(c || '').trim().replace(/\s*\((ನೀರಾವರಿ|ಮಳೆಆಶ್ರಿತ|ಅನಿರ್ದಿಷ್ಟ)\)\s*$/, '').trim();
 }
@@ -1758,6 +1978,16 @@ function makePwIdentityKey(tid, pw, phone) {
   return `${tid}|NM:${String(pw || '').trim().toUpperCase()}`;
 }
 
+function getActivePendingRows() {
+  const compIds = getCompIdSet();
+  const out = [];
+  for (let i = 0; i < ALL_PEND_DATA.length; i++) {
+    const x = ALL_PEND_DATA[i];
+    if (!compIds.has(String(x.id))) out.push(x);
+  }
+  return out;
+}
+
 function populatePwFilters() {
   const tSel = document.getElementById('pwFilterTaluk');
   const dSel = document.getElementById('pwFilterDept');
@@ -1765,14 +1995,22 @@ function populatePwFilters() {
   const curT = tSel.value;
   const curD = dSel.value;
 
+  const pendRows = getActivePendingRows();
   const tCounts = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 };
   const deptCounts = Object.create(null);
-  ALL_PEND_DATA.forEach(x => {
-    if (x.tid) tCounts[x.tid] = (tCounts[x.tid] || 0) + 1;
-    if (x.dept) deptCounts[x.dept] = (deptCounts[x.dept] || 0) + 1;
-  });
 
-  tSel.innerHTML = `<option value="ALL">All 7 Taluks (${ALL_PEND_DATA.length})</option>` +
+  const addStats = (arr) => {
+    for (let i = 0; i < arr.length; i++) {
+      const x = arr[i];
+      if (x.tid) tCounts[x.tid] = (tCounts[x.tid] || 0) + 1;
+      if (x.dept) deptCounts[x.dept] = (deptCounts[x.dept] || 0) + 1;
+    }
+  };
+  addStats(pendRows);
+  addStats(COMP_DATA);
+
+  const totalAll = pendRows.length + COMP_DATA.length;
+  tSel.innerHTML = `<option value="ALL">All 7 Taluks (${totalAll})</option>` +
     TALUK_MASTER.map(t => `<option value="${t.id}">${escapeHtml(t.nameEn)} (${escapeHtml(t.nameKn)}) - ${tCounts[t.id] || 0}</option>`).join('');
   if ([...tSel.options].some(o => o.value === curT)) tSel.value = curT;
 
@@ -1782,6 +2020,7 @@ function populatePwFilters() {
   if (depts.includes(curD)) dSel.value = curD;
 
   populatePwCropDropdown();
+  populateSchedFilters();
 }
 
 function populatePwCropDropdown() {
@@ -1791,13 +2030,17 @@ function populatePwCropDropdown() {
   const cropCounts = Object.create(null);
   let totalForT = 0;
 
-  for (let i = 0; i < ALL_PEND_DATA.length; i++) {
-    const x = ALL_PEND_DATA[i];
-    if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
-    totalForT++;
-    const c = normalizeCropName(x.crop) || 'Unknown';
-    cropCounts[c] = (cropCounts[c] || 0) + 1;
-  }
+  const addCrops = (arr) => {
+    for (let i = 0; i < arr.length; i++) {
+      const x = arr[i];
+      if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
+      totalForT++;
+      const c = normalizeCropName(x.crop) || 'Unknown';
+      cropCounts[c] = (cropCounts[c] || 0) + 1;
+    }
+  };
+  addCrops(getActivePendingRows());
+  addCrops(COMP_DATA);
 
   const crops = Object.keys(cropCounts).sort((a, b) => cropCounts[b] - cropCounts[a] || a.localeCompare(b));
   cSel.innerHTML = `<option value="ALL">All Crops (${totalForT})</option>` +
@@ -1817,28 +2060,10 @@ function getPwFilteredGroups() {
   const dVal = document.getElementById('pwFilterDept').value;
   const sortBy = document.getElementById('pwSortBy').value;
 
-  // Build lookup of completed counts by (tid + PW phone/name + normalized crop)
-  const compCounts = new Map();
-  for (let i = 0; i < COMP_DATA.length; i++) {
-    const r = COMP_DATA[i];
-    if (tVal !== 'ALL' && String(r.tid) !== tVal) continue;
-    const normC = normalizeCropName(r.crop);
-    if (cVal !== 'ALL' && normC !== cVal) continue;
-    if (dVal !== 'ALL' && r.dept !== dVal) continue;
-    const k = `${makePwIdentityKey(r.tid, r.pw, r.phone)}|${normC}`;
-    compCounts.set(k, (compCounts.get(k) || 0) + 1);
-  }
-
-  // Group pending records by (tid + PW phone/name + normalized crop)
+  const pendRows = getActivePendingRows();
   const map = new Map();
-  let totalPending = 0;
-  for (let i = 0; i < ALL_PEND_DATA.length; i++) {
-    const x = ALL_PEND_DATA[i];
-    if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
-    const normC = normalizeCropName(x.crop) || 'Unknown';
-    if (cVal !== 'ALL' && normC !== cVal) continue;
-    if (dVal !== 'ALL' && x.dept !== dVal) continue;
-    totalPending++;
+
+  const ensureGroup = (x, normC) => {
     const pwKey = makePwIdentityKey(x.tid, x.pw, x.phone);
     const key = `${pwKey}|${normC}`;
     if (!map.has(key)) {
@@ -1852,31 +2077,55 @@ function getPwFilteredGroups() {
         dept: x.dept || '',
         desig: x.desig || '',
         crop: normC,
-        completed: compCounts.get(key) || 0,
+        completed: 0,
         pending: 0,
         total: 0
       });
     }
     const g = map.get(key);
-    g.pending++;
     if ((!g.pw || g.pw === 'Unknown') && x.pw) g.pw = x.pw;
     if (!g.phone && x.phone) g.phone = sanitizePhone(x.phone);
+    if (!g.dept && x.dept) g.dept = x.dept;
+    if (!g.desig && x.desig) g.desig = x.desig;
+    return g;
+  };
+
+  // Count Pending records
+  for (let i = 0; i < pendRows.length; i++) {
+    const x = pendRows[i];
+    if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
+    const normC = normalizeCropName(x.crop) || 'Unknown';
+    if (cVal !== 'ALL' && normC !== cVal) continue;
+    if (dVal !== 'ALL' && x.dept !== dVal) continue;
+    ensureGroup(x, normC).pending++;
+  }
+
+  // Count ALL Completed records (including PWs/crops with 0 pending)
+  for (let i = 0; i < COMP_DATA.length; i++) {
+    const r = COMP_DATA[i];
+    if (tVal !== 'ALL' && String(r.tid) !== tVal) continue;
+    const normC = normalizeCropName(r.crop) || 'Unknown';
+    if (cVal !== 'ALL' && normC !== cVal) continue;
+    if (dVal !== 'ALL' && r.dept !== dVal) continue;
+    ensureGroup(r, normC).completed++;
   }
 
   const groups = Array.from(map.values());
   let totalCompleted = 0;
+  let totalPending = 0;
   let totalAssigned = 0;
   const uniquePws = new Set();
 
   groups.forEach(g => {
     g.total = g.completed + g.pending;
     totalCompleted += g.completed;
+    totalPending += g.pending;
     totalAssigned += g.total;
     uniquePws.add(g.pwKey);
   });
 
   if (sortBy === 'asc') {
-    groups.sort((a, b) => a.pending - b.pending || a.pw.localeCompare(b.pw) || a.crop.localeCompare(b.crop));
+    groups.sort((a, b) => a.pending - b.pending || b.completed - a.completed || a.pw.localeCompare(b.pw));
   } else if (sortBy === 'name') {
     groups.sort((a, b) => a.pw.localeCompare(b.pw) || a.crop.localeCompare(b.crop) || b.pending - a.pending);
   } else {
@@ -1905,14 +2154,14 @@ function renderPwPending() {
 
   const area = document.getElementById('pwPendingArea');
   if (groups.length === 0) {
-    area.innerHTML = '<div class="empty">No pending Form 2 experiments found for the selected Taluk / Crop / Department.</div>';
+    area.innerHTML = '<div class="empty">No Form 2 records found for the selected Taluk / Crop / Department.</div>';
     return;
   }
 
   const showTalukCol = (tVal === 'ALL');
   const tObj = TALUK_MASTER.find(t => String(t.id) === tVal);
   const hdrTitle = tObj ? `${tObj.nameEn} (${tObj.nameKn})` : 'Mandya District — All 7 Taluks';
-  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${uniquePwCount} Primary Workers · ${totalPending} Pending`;
+  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${uniquePwCount} Primary Workers · ${totalCompleted} Completed · ${totalPending} Pending`;
   const siMob = tObj ? TALUK_SI_MOBILE[tObj.nameKn] : '';
   const siBadge = siMob ? `<a class="si-phone-badge" href="tel:${siMob}">SI Mobile: ${siMob}</a>` : '';
 
@@ -1925,7 +2174,7 @@ function renderPwPending() {
       <td>${escapeHtml(g.crop)}</td>
       <td class="num"><strong>${g.total}</strong></td>
       <td class="num" style="color:var(--green);font-weight:800;">${g.completed}</td>
-      <td class="num" style="color:var(--red);font-weight:800;">${g.pending}</td>
+      <td class="num" style="color:${g.pending === 0 ? 'var(--green)' : 'var(--red)'};font-weight:800;">${g.pending}</td>
     </tr>`).join('');
 
   const footColspan = showTalukCol ? 5 : 4;
@@ -1973,7 +2222,7 @@ function renderPwPending() {
 async function downloadPwPendingPDF(btnEl) {
   const { groups, totalAssigned, totalCompleted, totalPending, uniquePwCount, tVal, cVal, dVal } = getPwFilteredGroups();
   if (groups.length === 0) {
-    showToast('No pending records to generate PDF.');
+    showToast('No records to generate PDF.');
     return;
   }
   if (typeof html2pdf === 'undefined') {
@@ -2007,7 +2256,7 @@ async function downloadPwPendingPDF(btnEl) {
       <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">${escapeHtml(g.crop)}</td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#0f294a;">${g.total}</td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#15803d;">${g.completed}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#dc2626;">${g.pending}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:${g.pending === 0 ? '#15803d' : '#dc2626'};">${g.pending}</td>
     </tr>`;
   }).join('');
 
@@ -2015,14 +2264,14 @@ async function downloadPwPendingPDF(btnEl) {
   const pdfHtml = `
     <div style="width:720px;margin:0 auto;background:#ffffff;color:#0f172a;font-family:'Inter','Noto Sans Kannada',sans-serif;padding:4px 2px;">
       <div style="border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;">
-        <div style="font-size:15px;font-weight:800;color:#0f294a;text-align:center;">MANDYA DISTRICT — CCE FORM 2 PENDING REPORT (KHARIF 2026-27)</div>
-        <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Progress &amp; Pending Summary</div>
+        <div style="font-size:15px;font-weight:800;color:#0f294a;text-align:center;">MANDYA DISTRICT — CCE FORM 2 PROGRESS REPORT (KHARIF 2026-27)</div>
+        <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Assigned, Completed &amp; Pending Summary</div>
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
           <div><strong>Taluk:</strong> ${escapeHtml(talukTitle)}</div>
           <div><strong>Crop:</strong> ${escapeHtml(cropLabel)}</div>
           ${dVal !== 'ALL' ? `<div><strong>Dept:</strong> ${escapeHtml(deptLabel)}</div>` : ''}
           <div><strong>Date:</strong> ${escapeHtml(TODAY_DISP)}</div>
-          <div><strong>Pending:</strong> <span style="color:#dc2626;font-weight:800;">${totalPending}</span> / ${totalAssigned} (${uniquePwCount} PWs)</div>
+          <div><strong>Completed:</strong> <span style="color:#15803d;font-weight:800;">${totalCompleted}</span> · <strong>Pending:</strong> <span style="color:#dc2626;font-weight:800;">${totalPending}</span> / ${totalAssigned}</div>
           ${siMob ? `<div><strong>SI Mobile:</strong> ${escapeHtml(siMob)}</div>` : ''}
         </div>
       </div>
@@ -2056,7 +2305,7 @@ async function downloadPwPendingPDF(btnEl) {
 
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const filename = `CCE_F2_Pending_${talukSlug}_${TODAY_ISO}.pdf`;
+    const filename = `CCE_F2_Progress_${talukSlug}_${TODAY_ISO}.pdf`;
     await html2pdf().set({
       margin: [8, 8, 8, 8],
       filename,
@@ -2077,13 +2326,229 @@ async function downloadPwPendingPDF(btnEl) {
 
 function exportPwPendingCSV() {
   const { groups, tVal, cVal } = getPwFilteredGroups();
-  if (groups.length === 0) { showToast('No pending records to export.'); return; }
+  if (groups.length === 0) { showToast('No records to export.'); return; }
   const headers = ['Sl.No','Taluk','PW Name','Designation','Department','Mobile No','Crop Name','Total Assigned','Completed','Pending'];
   const csv = [headers.join(',')].concat(groups.map((g, i) =>
     [i + 1, g.taluk, g.pw, g.desig, g.dept, g.phone, g.crop, g.total, g.completed, g.pending].map(safeCsvCell).join(',')
   )).join('\n');
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-  triggerBlobDownload(blob, `Mandya_F2_Pending_PW_${tVal}_${cVal}_${TODAY_ISO}.csv`);
+  triggerBlobDownload(blob, `Mandya_F2_Progress_PW_${tVal}_${cVal}_${TODAY_ISO}.csv`);
+}
+
+/* ---------- SUB-VIEW B: HARVEST SCHEDULE (ALL PENDING BY DATE) ---------- */
+function populateSchedFilters() {
+  const tSel = document.getElementById('schedFilterTaluk');
+  const dSel = document.getElementById('schedFilterDept');
+  if (!tSel || !dSel) return;
+  const curT = tSel.value;
+  const curD = dSel.value;
+  const pendRows = getActivePendingRows();
+
+  const tCounts = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 };
+  const deptCounts = Object.create(null);
+  for (let i = 0; i < pendRows.length; i++) {
+    const x = pendRows[i];
+    if (x.tid) tCounts[x.tid] = (tCounts[x.tid] || 0) + 1;
+    if (x.dept) deptCounts[x.dept] = (deptCounts[x.dept] || 0) + 1;
+  }
+
+  tSel.innerHTML = `<option value="ALL">All 7 Taluks (${pendRows.length})</option>` +
+    TALUK_MASTER.map(t => `<option value="${t.id}">${escapeHtml(t.nameEn)} (${escapeHtml(t.nameKn)}) - ${tCounts[t.id] || 0}</option>`).join('');
+  if ([...tSel.options].some(o => o.value === curT)) tSel.value = curT;
+
+  const depts = Object.keys(deptCounts).sort();
+  dSel.innerHTML = '<option value="ALL">All Departments</option>' +
+    depts.map(dp => `<option value="${escapeHtml(dp)}">${escapeHtml(dp)} (${deptCounts[dp]})</option>`).join('');
+  if (depts.includes(curD)) dSel.value = curD;
+
+  populateSchedCropDropdown();
+}
+
+function populateSchedCropDropdown() {
+  const tSel = document.getElementById('schedFilterTaluk');
+  const cSel = document.getElementById('schedFilterCrop');
+  if (!tSel || !cSel) return;
+  const tVal = tSel.value;
+  const curC = cSel.value;
+  const pendRows = getActivePendingRows();
+  const cropCounts = Object.create(null);
+  let totalForT = 0;
+
+  for (let i = 0; i < pendRows.length; i++) {
+    const x = pendRows[i];
+    if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
+    totalForT++;
+    const c = normalizeCropName(x.crop) || 'Unknown';
+    cropCounts[c] = (cropCounts[c] || 0) + 1;
+  }
+
+  const crops = Object.keys(cropCounts).sort((a, b) => cropCounts[b] - cropCounts[a] || a.localeCompare(b));
+  cSel.innerHTML = `<option value="ALL">All Crops (${totalForT})</option>` +
+    crops.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${cropCounts[c]})</option>`).join('');
+  if (crops.includes(curC)) cSel.value = curC;
+  else cSel.value = 'ALL';
+}
+
+function onSchedTalukChange() {
+  populateSchedCropDropdown();
+  resetSchedLimitAndRender();
+}
+
+function switchSchedTab(tab) {
+  activeSchedTab = tab;
+  schedVisibleLimit = PAGE_SIZE;
+  document.querySelectorAll('#f2ScheduleCard .pill').forEach(el => {
+    el.classList.toggle('active', el.dataset.stab === tab);
+  });
+  renderF2Schedule();
+}
+
+function resetSchedLimitAndRender() {
+  schedVisibleLimit = PAGE_SIZE;
+  renderF2Schedule();
+}
+
+function loadMoreSchedRows() {
+  schedVisibleLimit += PAGE_SIZE;
+  renderF2Schedule();
+}
+
+function getF2ScheduleData() {
+  const tVal = document.getElementById('schedFilterTaluk').value;
+  const cVal = document.getElementById('schedFilterCrop').value;
+  const dVal = document.getElementById('schedFilterDept').value;
+  const pendRows = getActivePendingRows();
+
+  let cToday = 0, cTom = 0, cNext3 = 0, cNext7 = 0, cOver = 0, cAll = 0;
+  const matched = [];
+
+  for (let i = 0; i < pendRows.length; i++) {
+    const r = pendRows[i];
+    if (tVal !== 'ALL' && String(r.tid) !== tVal) continue;
+    const normC = normalizeCropName(r.crop) || 'Unknown';
+    if (cVal !== 'ALL' && normC !== cVal) continue;
+    if (dVal !== 'ALL' && r.dept !== dVal) continue;
+
+    cAll++;
+    const diff = daysDiffFromToday(r.date);
+    if (diff === 0) cToday++;
+    if (diff === 1) cTom++;
+    if (diff !== null && diff >= 1 && diff <= 3) cNext3++;
+    if (diff !== null && diff >= 1 && diff <= 7) cNext7++;
+    if (diff !== null && diff < 0) cOver++;
+
+    const isMatch =
+      activeSchedTab === 'all' ||
+      (activeSchedTab === 'today' && diff === 0) ||
+      (activeSchedTab === 'tomorrow' && diff === 1) ||
+      (activeSchedTab === 'next3' && diff !== null && diff >= 1 && diff <= 3) ||
+      (activeSchedTab === 'next7' && diff !== null && diff >= 1 && diff <= 7) ||
+      (activeSchedTab === 'overdue' && diff !== null && diff < 0);
+
+    if (isMatch) {
+      const dateDisp = r.date_disp || (r.date ? `${r.date.slice(8,10)}/${r.date.slice(5,7)}/${r.date.slice(0,4)}` : '-');
+      matched.push({ ...r, diff, date_disp: dateDisp });
+    }
+  }
+
+  if (activeSchedTab === 'all') {
+    matched.sort((a, b) => {
+      const aR = (a.diff !== null && a.diff >= 0) ? a.diff : (10000 + Math.abs(a.diff ?? 9999));
+      const bR = (b.diff !== null && b.diff >= 0) ? b.diff : (10000 + Math.abs(b.diff ?? 9999));
+      return aR - bR || a.tid - b.tid || a.id - b.id;
+    });
+  } else {
+    matched.sort((a, b) => (a.diff ?? 99999) - (b.diff ?? 99999) || a.tid - b.tid || a.id - b.id);
+  }
+
+  return { matched, cToday, cTom, cNext3, cNext7, cOver, cAll };
+}
+
+function renderF2Schedule() {
+  const { matched, cToday, cTom, cNext3, cNext7, cOver, cAll } = getF2ScheduleData();
+
+  document.getElementById('scnt-today').textContent = cToday;
+  document.getElementById('scnt-tomorrow').textContent = cTom;
+  document.getElementById('scnt-next3').textContent = cNext3;
+  document.getElementById('scnt-next7').textContent = cNext7;
+  document.getElementById('scnt-overdue').textContent = cOver;
+  document.getElementById('scnt-all').textContent = cAll;
+
+  const area = document.getElementById('f2ScheduleArea');
+  if (matched.length === 0) {
+    area.innerHTML = `<div class="empty" style="border:none;border-radius:0;">No pending Form 2 experiments match this date tab / filter.</div>`;
+    return;
+  }
+
+  const displayRows = matched.slice(0, schedVisibleLimit);
+  const remaining = matched.length - displayRows.length;
+  const moreBar = remaining > 0
+    ? `<div class="load-more-bar no-print">
+         <span>Showing ${displayRows.length} of ${matched.length} experiments</span>
+         <button type="button" class="btn-sec" onclick="loadMoreSchedRows()">Load More (+${Math.min(PAGE_SIZE, remaining)})</button>
+       </div>`
+    : `<div class="load-more-bar no-print"><span>Showing all ${matched.length} matching experiments</span></div>`;
+
+  const mobileHtml = displayRows.map(r => {
+    const ph = sanitizePhone(r.phone);
+    return `
+    <div class="exp-item">
+      <div class="exp-top">
+        <div class="exp-left">
+          ${getBadge(r.diff)}
+          <span class="exp-date">${escapeHtml(r.date_disp)}</span>
+          <span class="exp-meta">${escapeHtml(r.taluk)}</span>
+        </div>
+        <span class="exp-id">#${escapeHtml(r.id)}</span>
+      </div>
+      <div class="exp-mid"><strong>${escapeHtml(r.village)}</strong> · ${escapeHtml(r.crop)}</div>
+      <div class="exp-meta">${escapeHtml(r.hobli)}${r.syno ? ` · Sy: ${escapeHtml(r.syno)}` : ''}</div>
+      <div class="exp-bottom">
+        <span class="pw-name">${escapeHtml(r.pw)}</span>
+        ${ph ? `<a class="call-btn" href="tel:${ph}">Call ${escapeHtml(ph)}</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const tableHtml = `
+    <table>
+      <thead>
+        <tr><th>#</th><th>Status</th><th>Harvest Date</th><th>Taluk</th><th>Exp ID</th><th>Hobli / GP</th><th>Village</th><th>Crop</th><th>Survey No</th><th>PW Name</th><th>PW Phone</th></tr>
+      </thead>
+      <tbody>
+        ${displayRows.map((r, i) => {
+          const ph = sanitizePhone(r.phone);
+          return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${getBadge(r.diff)}</td>
+            <td><strong>${escapeHtml(r.date_disp)}</strong></td>
+            <td>${escapeHtml(r.taluk)}</td>
+            <td><strong>${escapeHtml(r.id)}</strong></td>
+            <td>${escapeHtml(r.hobli)}</td>
+            <td>${escapeHtml(r.village)}</td>
+            <td>${escapeHtml(r.crop)}</td>
+            <td>${escapeHtml(r.syno || '-')}</td>
+            <td>${escapeHtml(r.pw)}</td>
+            <td>${ph ? `<a class="phone-link" href="tel:${ph}">${escapeHtml(ph)}</a>` : '-'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+
+  area.innerHTML = `<div class="mobile-list">${mobileHtml}</div><div class="desktop-table">${tableHtml}</div>${moreBar}`;
+}
+
+function exportF2ScheduleCSV() {
+  const { matched } = getF2ScheduleData();
+  if (!matched.length) { showToast('No matching rows to export.'); return; }
+  const headers = ['Taluk','Hobli/GP','Village','Experiment ID','Survey No','Crop','Expected Harvest Date','PW Name','PW Phone','Department','Designation'];
+  const csv = [headers.join(',')].concat(matched.map(r =>
+    [r.taluk, r.hobli, r.village, r.id, r.syno, r.crop, r.date_disp, r.pw, r.phone, r.dept, r.desig]
+      .map(safeCsvCell).join(',')
+  )).join('\n');
+  const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+  triggerBlobDownload(blob, `Mandya_F2_Schedule_${activeSchedTab}_${TODAY_ISO}.csv`);
 }
 
 /* ================= SMART EXCEL UPLOAD + GOOGLE SHEETS SYNC ================= */
@@ -2205,7 +2670,7 @@ function processExcelFile(file, targetKind) {
         populatePwFilters();
         renderSupervision();
         renderProgress();
-        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
+        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else if (activeF2SubTab === 'schedule') renderF2Schedule(); else renderPwPending(); }
         if (uiKind !== 'completed') resetUploadCardVisual(uiKind);
         if (GAS_WEB_APP_URL && navigator.onLine) {
           saveOnlineToGoogleSheet('completed', file.name, `${COMP_DATA.length} Completed`);
@@ -2275,7 +2740,7 @@ function processExcelFile(file, targetKind) {
         populatePwFilters();
         renderSupervision();
         renderProgress();
-        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
+        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else if (activeF2SubTab === 'schedule') renderF2Schedule(); else renderPwPending(); }
         if (uiKind !== 'pending') resetUploadCardVisual(uiKind);
         if (GAS_WEB_APP_URL && navigator.onLine) {
           saveOnlineToGoogleSheet('pending', file.name, `${SUP_DATA.length} Sup Pending · ${allPendSeen.size} Total Pending`);
@@ -2458,7 +2923,7 @@ async function loadOnlineFromGoogleSheet() {
       populatePwFilters();
       renderSupervision();
       if (activeModule === 'prog') renderProgress();
-      if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
+      if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else if (activeF2SubTab === 'schedule') renderF2Schedule(); else renderPwPending(); }
     }
   } catch (err) {
     console.warn('Online sync fetch skipped:', err);
@@ -2529,3 +2994,4 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+Filtering harvest schedule records
