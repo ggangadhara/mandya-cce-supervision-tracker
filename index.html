@@ -1,8 +1,6 @@
 
-
-
 HTML icon
-index-v16
+index-v17
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -427,6 +425,21 @@ index-v16
   @media (max-width: 600px) {
     .sched-filters { grid-template-columns: minmax(0, 1fr); }
   }
+  .pill[data-sctab="today"].active { background: var(--green); border-color: var(--green); }
+  .pill[data-sctab="yesterday"].active { background: var(--blue); border-color: var(--blue); }
+  .pill[data-sctab="daybefore"].active { background: var(--purple); border-color: var(--purple); }
+  .pill[data-sctab="all"].active { background: var(--navy); border-color: var(--navy); }
+  .sub-pills-wrap {
+    display: none;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    background: var(--green-bg);
+    border: 1.5px solid var(--green-border);
+    border-radius: var(--radius-md);
+  }
+  .sub-pills-wrap.show { display: flex; }
   .pill[data-ptab="today"].active { background: var(--green); border-color: var(--green); }
   .pill[data-ptab="yesterday"].active { background: var(--blue); border-color: var(--blue); }
   .pill[data-ptab="daybefore"].active { background: var(--purple); border-color: var(--purple); }
@@ -758,13 +771,20 @@ index-v16
     </div>
   </div>
 
-  <div class="pills no-print" role="tablist" aria-label="Supervision Date Filter">
+  <div class="pills no-print" id="supMainPills" role="tablist" aria-label="Supervision Date Filter">
     <button type="button" class="pill active" data-tab="today" onclick="switchSupTab('today')">Today <span class="cnt" id="cnt-today">0</span></button>
     <button type="button" class="pill" data-tab="tomorrow" onclick="switchSupTab('tomorrow')">Tomorrow <span class="cnt" id="cnt-tomorrow">0</span></button>
     <button type="button" class="pill" data-tab="next3" onclick="switchSupTab('next3')">Next 3 Days <span class="cnt" id="cnt-next3">0</span></button>
     <button type="button" class="pill" data-tab="overdue" onclick="switchSupTab('overdue')">Overdue <span class="cnt" id="cnt-overdue">0</span></button>
     <button type="button" class="pill" data-tab="all" onclick="switchSupTab('all')">All Pending <span class="cnt" id="cnt-all">0</span></button>
     <button type="button" class="pill" data-tab="completed" onclick="switchSupTab('completed')">Sup Form 2 Completed <span class="cnt" id="cnt-supcomp">0</span></button>
+  </div>
+
+  <div class="sub-pills-wrap no-print" id="supCompPills" role="tablist" aria-label="Supervision Completed Date Filter">
+    <button type="button" class="pill active" data-sctab="today" onclick="switchSupCompTab('today')">Today Completed <span class="cnt" id="sccnt-today">0</span></button>
+    <button type="button" class="pill" data-sctab="yesterday" onclick="switchSupCompTab('yesterday')">Yesterday Completed <span class="cnt" id="sccnt-yesterday">0</span></button>
+    <button type="button" class="pill" data-sctab="daybefore" onclick="switchSupCompTab('daybefore')">Day Before Yesterday <span class="cnt" id="sccnt-daybefore">0</span></button>
+    <button type="button" class="pill" data-sctab="all" onclick="switchSupCompTab('all')">All Completed <span class="cnt" id="sccnt-all">0</span></button>
   </div>
 
   <div id="contentArea"></div>
@@ -1020,6 +1040,7 @@ let TALUK_STATS = cloneData(TALUK_MASTER);
 
 let activeModule = 'sup';
 let activeSupTab = 'today';
+let activeSupCompTab = 'today';
 let activeProgTab = 'today';
 let progVisibleLimit = PAGE_SIZE;
 let workloadChart = null;
@@ -1331,10 +1352,27 @@ function getBadge(diff) {
 
 function switchSupTab(tab) {
   activeSupTab = tab;
-  document.querySelectorAll('#view-sup .pill').forEach(el => {
+  document.querySelectorAll('#supMainPills .pill').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === tab);
   });
+  const subBar = document.getElementById('supCompPills');
+  if (subBar) subBar.classList.toggle('show', tab === 'completed');
   renderSupervision();
+}
+
+function switchSupCompTab(sub) {
+  activeSupCompTab = sub;
+  document.querySelectorAll('#supCompPills .pill').forEach(el => {
+    el.classList.toggle('active', el.dataset.sctab === sub);
+  });
+  renderSupervision();
+}
+
+function filterSupCompletedByDate(rows, subTab) {
+  if (subTab === 'today') return rows.filter(r => r.date_disp === TODAY_DISP);
+  if (subTab === 'yesterday') return rows.filter(r => r.date_disp === YESTERDAY_DISP);
+  if (subTab === 'daybefore') return rows.filter(r => r.date_disp === DAY_BEFORE_DISP);
+  return rows;
 }
 
 function getSupBaseFiltered() {
@@ -1398,18 +1436,35 @@ function renderSupervision() {
   const compCntEl = document.getElementById('cnt-supcomp');
   if (compCntEl) compCntEl.textContent = supCompRows.length;
 
+  let scToday = 0, scYest = 0, scDby = 0;
+  for (let i = 0; i < supCompRows.length; i++) {
+    const dd = supCompRows[i].date_disp;
+    if (dd === TODAY_DISP) scToday++;
+    else if (dd === YESTERDAY_DISP) scYest++;
+    else if (dd === DAY_BEFORE_DISP) scDby++;
+  }
+  const elScT = document.getElementById('sccnt-today');
+  const elScY = document.getElementById('sccnt-yesterday');
+  const elScD = document.getElementById('sccnt-daybefore');
+  const elScA = document.getElementById('sccnt-all');
+  if (elScT) elScT.textContent = scToday;
+  if (elScY) elScY.textContent = scYest;
+  if (elScD) elScD.textContent = scDby;
+  if (elScA) elScA.textContent = supCompRows.length;
+
   const area = document.getElementById('contentArea');
   const curSupVal = document.getElementById('filterSup').value;
   const showSupCol = (curSupVal === 'ALL' || curSupVal === 'ASO_ALL');
 
   // Render Sup Form 2 Completed view
   if (activeSupTab === 'completed') {
-    if (supCompRows.length === 0) {
-      area.innerHTML = `<div class="empty">No completed supervision experiments found for this selection.</div>`;
+    const filteredSupComp = filterSupCompletedByDate(supCompRows, activeSupCompTab);
+    if (filteredSupComp.length === 0) {
+      area.innerHTML = `<div class="empty">No completed supervision experiments found for this date / selection.</div>`;
       return;
     }
     const grouped = Object.create(null);
-    supCompRows.forEach(item => {
+    filteredSupComp.forEach(item => {
       const key = item.taluk || 'Unknown';
       if (!grouped[key]) grouped[key] = [];
       grouped[key].push(item);
@@ -1601,7 +1656,7 @@ function renderSupervision() {
 
 function exportSupCSV() {
   if (activeSupTab === 'completed') {
-    const rows = getSupCompletedFiltered();
+    const rows = filterSupCompletedByDate(getSupCompletedFiltered(), activeSupCompTab);
     if (rows.length === 0) { showToast('No rows to export.'); return; }
     const headers = ['Taluk','Taluk SI Mobile','Supervisor','Experiment ID','Harvest Date','Hobli/GP','Village','Crop','Survey No','Yield','Avg Yield/Ha','PW Name','PW Phone','Department','Designation'];
     const csv = [headers.join(',')].concat(rows.map(r =>
@@ -1609,7 +1664,7 @@ function exportSupCSV() {
         .map(safeCsvCell).join(',')
     )).join('\n');
     const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-    triggerBlobDownload(blob, `Mandya_Supervision_Completed_${TODAY_ISO}.csv`);
+    triggerBlobDownload(blob, `Mandya_Supervision_Completed_${activeSupCompTab}_${TODAY_ISO}.csv`);
     return;
   }
 
@@ -2994,4 +3049,3 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Filtering harvest schedule records
