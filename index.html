@@ -1,6 +1,5 @@
-
 HTML icon
-index-v17
+index-v18
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2118,12 +2117,11 @@ function getPwFilteredGroups() {
   const pendRows = getActivePendingRows();
   const map = new Map();
 
-  const ensureGroup = (x, normC) => {
+  const ensurePwGroup = (x) => {
     const pwKey = makePwIdentityKey(x.tid, x.pw, x.phone);
-    const key = `${pwKey}|${normC}`;
-    if (!map.has(key)) {
-      map.set(key, {
-        key,
+    if (!map.has(pwKey)) {
+      map.set(pwKey, {
+        key: pwKey,
         pwKey,
         tid: x.tid,
         taluk: x.taluk,
@@ -2131,13 +2129,15 @@ function getPwFilteredGroups() {
         phone: sanitizePhone(x.phone),
         dept: x.dept || '',
         desig: x.desig || '',
-        crop: normC,
+        crops: Object.create(null),
+        pendCropText: '',
+        compCropText: '',
         completed: 0,
         pending: 0,
         total: 0
       });
     }
-    const g = map.get(key);
+    const g = map.get(pwKey);
     if ((!g.pw || g.pw === 'Unknown') && x.pw) g.pw = x.pw;
     if (!g.phone && x.phone) g.phone = sanitizePhone(x.phone);
     if (!g.dept && x.dept) g.dept = x.dept;
@@ -2145,44 +2145,59 @@ function getPwFilteredGroups() {
     return g;
   };
 
-  // Count Pending records
+  // Count Pending records per PW & per Crop
   for (let i = 0; i < pendRows.length; i++) {
     const x = pendRows[i];
     if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
     const normC = normalizeCropName(x.crop) || 'Unknown';
     if (cVal !== 'ALL' && normC !== cVal) continue;
     if (dVal !== 'ALL' && x.dept !== dVal) continue;
-    ensureGroup(x, normC).pending++;
+    const g = ensurePwGroup(x);
+    if (!g.crops[normC]) g.crops[normC] = { pending: 0, completed: 0 };
+    g.crops[normC].pending++;
+    g.pending++;
   }
 
-  // Count ALL Completed records (including PWs/crops with 0 pending)
+  // Count Completed records per PW & per Crop
   for (let i = 0; i < COMP_DATA.length; i++) {
     const r = COMP_DATA[i];
     if (tVal !== 'ALL' && String(r.tid) !== tVal) continue;
     const normC = normalizeCropName(r.crop) || 'Unknown';
     if (cVal !== 'ALL' && normC !== cVal) continue;
     if (dVal !== 'ALL' && r.dept !== dVal) continue;
-    ensureGroup(r, normC).completed++;
+    const g = ensurePwGroup(r);
+    if (!g.crops[normC]) g.crops[normC] = { pending: 0, completed: 0 };
+    g.crops[normC].completed++;
+    g.completed++;
   }
 
   const groups = Array.from(map.values());
   let totalCompleted = 0;
   let totalPending = 0;
   let totalAssigned = 0;
-  const uniquePws = new Set();
 
   groups.forEach(g => {
     g.total = g.completed + g.pending;
     totalCompleted += g.completed;
     totalPending += g.pending;
     totalAssigned += g.total;
-    uniquePws.add(g.pwKey);
+
+    const entries = Object.entries(g.crops);
+    const pendEntries = entries
+      .filter(([, s]) => s.pending > 0)
+      .sort((a, b) => b[1].pending - a[1].pending || a[0].localeCompare(b[0]));
+    const compEntries = entries
+      .filter(([, s]) => s.completed > 0)
+      .sort((a, b) => b[1].completed - a[1].completed || a[0].localeCompare(b[0]));
+
+    g.pendCropText = pendEntries.map(([c, s]) => `${c}-${s.pending}`).join(', ');
+    g.compCropText = compEntries.map(([c, s]) => `${c}-${s.completed}`).join(', ');
   });
 
   if (sortBy === 'asc') {
     groups.sort((a, b) => a.pending - b.pending || b.completed - a.completed || a.pw.localeCompare(b.pw));
   } else if (sortBy === 'name') {
-    groups.sort((a, b) => a.pw.localeCompare(b.pw) || a.crop.localeCompare(b.crop) || b.pending - a.pending);
+    groups.sort((a, b) => a.pw.localeCompare(b.pw) || b.pending - a.pending);
   } else {
     groups.sort((a, b) => b.pending - a.pending || b.total - a.total || a.pw.localeCompare(b.pw));
   }
@@ -2192,7 +2207,7 @@ function getPwFilteredGroups() {
     totalAssigned,
     totalCompleted,
     totalPending,
-    uniquePwCount: uniquePws.size,
+    uniquePwCount: groups.length,
     tVal, cVal, dVal
   };
 }
@@ -2204,7 +2219,7 @@ function renderPwPending() {
     <div class="kpi"><div class="k-lbl">Total Assigned</div><div class="k-val">${totalAssigned.toLocaleString()}</div><div class="k-sub">${cVal === 'ALL' ? 'All Crops' : escapeHtml(cVal)}</div></div>
     <div class="kpi k-green"><div class="k-lbl">Completed</div><div class="k-val">${totalCompleted.toLocaleString()}</div><div class="k-sub">${totalAssigned ? ((totalCompleted / totalAssigned) * 100).toFixed(1) : '0.0'}% Done</div></div>
     <div class="kpi k-red"><div class="k-lbl">Pending</div><div class="k-val">${totalPending.toLocaleString()}</div><div class="k-sub">Remaining Form 2</div></div>
-    <div class="kpi"><div class="k-lbl">Primary Workers</div><div class="k-val">${uniquePwCount.toLocaleString()}</div><div class="k-sub">${groups.length} Rows</div></div>
+    <div class="kpi"><div class="k-lbl">Primary Workers</div><div class="k-val">${uniquePwCount.toLocaleString()}</div><div class="k-sub">Merged PW-wise</div></div>
   `;
 
   const area = document.getElementById('pwPendingArea');
@@ -2216,21 +2231,26 @@ function renderPwPending() {
   const showTalukCol = (tVal === 'ALL');
   const tObj = TALUK_MASTER.find(t => String(t.id) === tVal);
   const hdrTitle = tObj ? `${tObj.nameEn} (${tObj.nameKn})` : 'Mandya District — All 7 Taluks';
-  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${uniquePwCount} Primary Workers · ${totalCompleted} Completed · ${totalPending} Pending`;
+  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${uniquePwCount} Primary Workers (Merged) · ${totalCompleted} Completed · ${totalPending} Pending`;
   const siMob = tObj ? TALUK_SI_MOBILE[tObj.nameKn] : '';
   const siBadge = siMob ? `<a class="si-phone-badge" href="tel:${siMob}">SI Mobile: ${siMob}</a>` : '';
 
-  const rowsHtml = groups.map((g, idx) => `
+  const rowsHtml = groups.map((g, idx) => {
+    const cropCellHtml = g.pendCropText
+      ? `<div style="font-weight:700;color:var(--text);">${escapeHtml(g.pendCropText)}</div>${g.compCropText ? `<div style="font-size:0.72rem;color:var(--green);margin-top:2px;">Done: ${escapeHtml(g.compCropText)}</div>` : ''}`
+      : `<div style="font-weight:700;color:var(--green);">All Done${g.compCropText ? ` (${escapeHtml(g.compCropText)})` : ''}</div>`;
+    return `
     <tr>
       <td>${idx + 1}</td>
       ${showTalukCol ? `<td><strong>${escapeHtml(g.taluk)}</strong></td>` : ''}
       <td><strong>${escapeHtml(g.pw)}</strong>${g.desig ? `<div style="font-size:0.72rem;color:var(--muted);">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div>` : ''}</td>
       <td>${g.phone ? `<a class="phone-link" href="tel:${escapeHtml(g.phone)}">${escapeHtml(g.phone)}</a>` : '-'}</td>
-      <td>${escapeHtml(g.crop)}</td>
+      <td style="white-space:normal;min-width:170px;line-height:1.4;">${cropCellHtml}</td>
       <td class="num"><strong>${g.total}</strong></td>
       <td class="num" style="color:var(--green);font-weight:800;">${g.completed}</td>
       <td class="num" style="color:${g.pending === 0 ? 'var(--green)' : 'var(--red)'};font-weight:800;">${g.pending}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 
   const footColspan = showTalukCol ? 5 : 4;
 
@@ -2254,7 +2274,7 @@ function renderPwPending() {
               ${showTalukCol ? '<th>Taluk</th>' : ''}
               <th>PW Name</th>
               <th>Mobile No</th>
-              <th>Crop Name</th>
+              <th>Pending Crops (Count)</th>
               <th class="num">Total Assigned</th>
               <th class="num">Completed</th>
               <th class="num">Pending</th>
@@ -2300,6 +2320,9 @@ async function downloadPwPendingPDF(btnEl) {
 
   const rowsHtml = groups.map((g, idx) => {
     const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+    const pdfCropHtml = g.pendCropText
+      ? `<div style="font-weight:700;color:#0f172a;">${escapeHtml(g.pendCropText)}</div>${g.compCropText ? `<div style="font-size:9px;color:#15803d;margin-top:1px;">Done: ${escapeHtml(g.compCropText)}</div>` : ''}`
+      : `<div style="font-weight:700;color:#15803d;">All Done${g.compCropText ? ` (${escapeHtml(g.compCropText)})` : ''}</div>`;
     return `<tr style="background:${rowBg};page-break-inside:avoid;">
       <td style="border:1px solid #cbd5e1;padding:6px 6px;text-align:center;font-weight:700;">${idx + 1}</td>
       ${showTalukCol ? `<td style="border:1px solid #cbd5e1;padding:6px 6px;font-weight:700;">${escapeHtml(g.taluk)}</td>` : ''}
@@ -2308,7 +2331,7 @@ async function downloadPwPendingPDF(btnEl) {
         ${g.desig ? `<div style="font-size:9.5px;color:#475569;">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div>` : ''}
       </td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap;font-weight:600;">${escapeHtml(g.phone || '-')}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">${escapeHtml(g.crop)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;line-height:1.35;">${pdfCropHtml}</td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#0f294a;">${g.total}</td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#15803d;">${g.completed}</td>
       <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:${g.pending === 0 ? '#15803d' : '#dc2626'};">${g.pending}</td>
@@ -2320,7 +2343,7 @@ async function downloadPwPendingPDF(btnEl) {
     <div style="width:720px;margin:0 auto;background:#ffffff;color:#0f172a;font-family:'Inter','Noto Sans Kannada',sans-serif;padding:4px 2px;">
       <div style="border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;">
         <div style="font-size:15px;font-weight:800;color:#0f294a;text-align:center;">MANDYA DISTRICT — CCE FORM 2 PROGRESS REPORT (KHARIF 2026-27)</div>
-        <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Assigned, Completed &amp; Pending Summary</div>
+        <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Assigned, Completed &amp; Pending Summary (Merged by PW)</div>
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
           <div><strong>Taluk:</strong> ${escapeHtml(talukTitle)}</div>
           <div><strong>Crop:</strong> ${escapeHtml(cropLabel)}</div>
@@ -2333,14 +2356,14 @@ async function downloadPwPendingPDF(btnEl) {
       <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
         <thead>
           <tr style="background:#0f294a;color:#ffffff;">
-            <th style="border:1px solid #0f294a;padding:7px 5px;text-align:center;width:32px;">#</th>
+            <th style="border:1px solid #0f294a;padding:7px 5px;text-align:center;width:30px;">#</th>
             ${showTalukCol ? '<th style="border:1px solid #0f294a;padding:7px 6px;text-align:left;">Taluk</th>' : ''}
             <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;">PW Name</th>
-            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;width:88px;">Mobile No</th>
-            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;">Crop Name</th>
-            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:72px;">Assigned</th>
-            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:72px;">Completed</th>
-            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:66px;">Pending</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;width:86px;">Mobile No</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;">Pending Crops (Count)</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:64px;">Assigned</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:66px;">Completed</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:60px;">Pending</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -2382,9 +2405,9 @@ async function downloadPwPendingPDF(btnEl) {
 function exportPwPendingCSV() {
   const { groups, tVal, cVal } = getPwFilteredGroups();
   if (groups.length === 0) { showToast('No records to export.'); return; }
-  const headers = ['Sl.No','Taluk','PW Name','Designation','Department','Mobile No','Crop Name','Total Assigned','Completed','Pending'];
+  const headers = ['Sl.No','Taluk','PW Name','Designation','Department','Mobile No','Pending Crops','Completed Crops','Total Assigned','Completed','Pending'];
   const csv = [headers.join(',')].concat(groups.map((g, i) =>
-    [i + 1, g.taluk, g.pw, g.desig, g.dept, g.phone, g.crop, g.total, g.completed, g.pending].map(safeCsvCell).join(',')
+    [i + 1, g.taluk, g.pw, g.desig, g.dept, g.phone, g.pendCropText || 'All Done', g.compCropText || '-', g.total, g.completed, g.pending].map(safeCsvCell).join(',')
   )).join('\n');
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
   triggerBlobDownload(blob, `Mandya_F2_Progress_PW_${tVal}_${cVal}_${TODAY_ISO}.csv`);
