@@ -2,7 +2,7 @@
 
 
 HTML icon
-index-v14
+index-v15
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -245,6 +245,37 @@ index-v14
   .btn-pdf:hover { background: var(--navy-light); }
   .btn-pdf:active { transform: scale(0.98); }
   .btn-pdf:disabled { opacity: 0.65; cursor: wait; }
+  .f2-subtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .f2-subtab {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--navy);
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .f2-subtab:hover:not(.active) { background: var(--surface-hover); border-color: var(--navy-light); }
+  .f2-subtab.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+    box-shadow: var(--shadow-sm);
+  }
+  .f2-subtab.active[data-f2sub="completed"] {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .f2-subview { display: none; }
+  .f2-subview.active { display: block; }
   .pw-stat-strip {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -616,7 +647,7 @@ index-v14
 
   @page { size: A4 portrait; margin: 10mm; }
   @media print {
-    .upload-grid, .upload-card, .module-tabs, .selector-bar, .pills, .prog-filters, .pw-filters, .wa-bar, .actions-bar, .load-more-bar, .net-pill, .no-print { display: none !important; }
+    .upload-grid, .upload-card, .module-tabs, .selector-bar, .pills, .prog-filters, .pw-filters, .f2-subtabs, .actions-bar, .load-more-bar, .net-pill, .no-print { display: none !important; }
     .mobile-list { display: none !important; }
     .desktop-table { display: block !important; }
     body { padding: 0; font-size: 11px; }
@@ -671,7 +702,7 @@ index-v14
 <nav class="module-tabs no-print" role="tablist" aria-label="Primary Modules">
   <button type="button" class="mod-tab active" id="modBtn-sup" role="tab" aria-selected="true" aria-controls="view-sup" onclick="switchModule('sup')">Supervision Tracker</button>
   <button type="button" class="mod-tab" id="modBtn-prog" role="tab" aria-selected="false" aria-controls="view-prog" onclick="switchModule('prog')">CCE Progress Monitor</button>
-  <button type="button" class="mod-tab" id="modBtn-f2pend" role="tab" aria-selected="false" aria-controls="view-f2pend" onclick="switchModule('f2pend')">Form 2 Pending (PW)</button>
+  <button type="button" class="mod-tab" id="modBtn-f2pend" role="tab" aria-selected="false" aria-controls="view-f2pend" onclick="switchModule('f2pend')">Form 2 Progress</button>
 </nav>
 
 <!-- ===================================================================== -->
@@ -688,8 +719,8 @@ index-v14
         <option value="SI">SI</option>
         <option value="ASO_ALL">All ASO</option>
         <option value="ASO_Shobha">ASO_Shobha (Mandya &amp; Malavalli)</option>
-        <option value="ASO_Mahadevamma">ASO_Mahadevamma (K.R. Pet &amp; Nagamangala)</option>
         <option value="ASO_Chaithra">ASO_Chaithra (Maddur, Srirangapatna &amp; Pandavapura)</option>
+        <option value="ASO_Mahadevamma">ASO_Mahadevamma (K.R. Pet &amp; Nagamangala)</option>
       </select>
     </div>
     <div class="sel-group">
@@ -767,81 +798,94 @@ index-v14
     </div>
   </div>
 
-  <!-- COMPLETED EXPERIMENTS TRACKER -->
-  <div class="group-card" id="completedDetailsCard">
-    <div class="group-hdr">
-      <div class="group-hdr-left">
-        <h3>Form 2 Completed &amp; Form 1 Pending Details</h3>
-        <span class="group-sub">Filter by Today, Yesterday, Day Before Yesterday, All Completed, or Form 1 Pending</span>
-      </div>
-      <button type="button" class="btn-sec no-print" onclick="exportCompletedCSV()">Export Tab CSV</button>
-    </div>
-    <div style="padding:10px 14px 2px;" class="no-print">
-      <div class="pills" style="margin-bottom:6px;" role="tablist" aria-label="Completed Date Filter">
-        <button type="button" class="pill active" data-ptab="today" onclick="switchProgTab('today')">Today <span class="cnt" id="pcnt-today">0</span></button>
-        <button type="button" class="pill" data-ptab="yesterday" onclick="switchProgTab('yesterday')">Yesterday <span class="cnt" id="pcnt-yesterday">0</span></button>
-        <button type="button" class="pill" data-ptab="daybefore" onclick="switchProgTab('daybefore')">Day Before Yesterday <span class="cnt" id="pcnt-daybefore">0</span></button>
-        <button type="button" class="pill" data-ptab="all" onclick="switchProgTab('all')">All Completed <span class="cnt" id="pcnt-all">0</span></button>
-        <button type="button" class="pill" data-ptab="f1pend" onclick="switchProgTab('f1pend')">F1 Pending <span class="cnt" id="pcnt-f1pend">0</span></button>
-      </div>
-    </div>
-    <div class="prog-filters no-print">
-      <select id="progFilterTaluk" aria-label="Filter by Taluk" onchange="resetProgLimitAndRender()">
-        <option value="ALL">All 7 Taluks</option>
-      </select>
-      <select id="progFilterDept" aria-label="Filter by Department" onchange="resetProgLimitAndRender()">
-        <option value="ALL">All Departments</option>
-      </select>
-    </div>
-    <div id="progCompletedArea"></div>
-  </div>
-
   <div class="actions-bar no-print">
     <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
   </div>
 </section>
 
 <!-- ===================================================================== -->
-<!-- MODULE 3: FORM 2 PENDING — PRIMARY WORKER-WISE WHATSAPP REPORT        -->
+<!-- MODULE 3: FORM 2 PROGRESS (FORM 2 PENDING + FORM 2 COMPLETED)         -->
 <!-- ===================================================================== -->
 <section class="module-view" id="view-f2pend" role="tabpanel" aria-labelledby="modBtn-f2pend">
-  <div class="pw-filters no-print">
-    <div class="sel-group">
-      <label for="pwFilterTaluk">Taluk</label>
-      <select id="pwFilterTaluk" onchange="onPwTalukChange()">
-        <option value="ALL">All 7 Taluks</option>
-      </select>
+  <div class="f2-subtabs no-print" role="tablist" aria-label="Form 2 Progress Views">
+    <button type="button" class="f2-subtab active" id="f2SubBtn-pending" data-f2sub="pending" role="tab" aria-selected="true" onclick="switchF2SubTab('pending')">Form 2 Pending (PW-wise)</button>
+    <button type="button" class="f2-subtab" id="f2SubBtn-completed" data-f2sub="completed" role="tab" aria-selected="false" onclick="switchF2SubTab('completed')">Form 2 Completed</button>
+  </div>
+
+  <!-- SUB-VIEW A: FORM 2 PENDING (PRIMARY WORKER-WISE SUMMARY TABLE) -->
+  <div class="f2-subview active" id="f2SubView-pending">
+    <div class="pw-filters no-print">
+      <div class="sel-group">
+        <label for="pwFilterTaluk">Taluk</label>
+        <select id="pwFilterTaluk" onchange="onPwTalukChange()">
+          <option value="ALL">All 7 Taluks</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwFilterCrop">Crop</label>
+        <select id="pwFilterCrop" onchange="renderPwPending()">
+          <option value="ALL">All Crops</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwFilterDept">Department</label>
+        <select id="pwFilterDept" onchange="renderPwPending()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div class="sel-group">
+        <label for="pwSortBy">Sort Primary Workers</label>
+        <select id="pwSortBy" onchange="renderPwPending()">
+          <option value="desc">Pending Count (High → Low)</option>
+          <option value="asc">Pending Count (Low → High)</option>
+          <option value="name">PW Name (A → Z)</option>
+        </select>
+      </div>
     </div>
-    <div class="sel-group">
-      <label for="pwFilterCrop">Crop</label>
-      <select id="pwFilterCrop" onchange="renderPwPending()">
-        <option value="ALL">All Crops</option>
-      </select>
-    </div>
-    <div class="sel-group">
-      <label for="pwFilterDept">Department</label>
-      <select id="pwFilterDept" onchange="renderPwPending()">
-        <option value="ALL">All Departments</option>
-      </select>
-    </div>
-    <div class="sel-group">
-      <label for="pwSortBy">Sort Primary Workers</label>
-      <select id="pwSortBy" onchange="renderPwPending()">
-        <option value="desc">Pending Count (High → Low)</option>
-        <option value="asc">Pending Count (Low → High)</option>
-        <option value="name">PW Name (A → Z)</option>
-      </select>
+
+    <div class="pw-stat-strip" id="pwStatStrip"></div>
+
+    <div id="pwPendingArea"></div>
+
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-pdf" id="btnDownloadPwPdfBottom" onclick="downloadPwPendingPDF(this)">Download PDF</button>
+      <button type="button" class="btn-sec" onclick="exportPwPendingCSV()">Export PW Pending CSV</button>
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
     </div>
   </div>
 
-  <div class="pw-stat-strip" id="pwStatStrip"></div>
+  <!-- SUB-VIEW B: FORM 2 COMPLETED -->
+  <div class="f2-subview" id="f2SubView-completed">
+    <div class="group-card" id="completedDetailsCard">
+      <div class="group-hdr">
+        <div class="group-hdr-left">
+          <h3>Form 2 Completed Experiments</h3>
+          <span class="group-sub">Filter by Today, Yesterday, Day Before Yesterday, or All Completed</span>
+        </div>
+        <button type="button" class="btn-sec no-print" onclick="exportCompletedCSV()">Export Tab CSV</button>
+      </div>
+      <div style="padding:10px 14px 2px;" class="no-print">
+        <div class="pills" style="margin-bottom:6px;" role="tablist" aria-label="Completed Date Filter">
+          <button type="button" class="pill active" data-ptab="today" onclick="switchProgTab('today')">Today <span class="cnt" id="pcnt-today">0</span></button>
+          <button type="button" class="pill" data-ptab="yesterday" onclick="switchProgTab('yesterday')">Yesterday <span class="cnt" id="pcnt-yesterday">0</span></button>
+          <button type="button" class="pill" data-ptab="daybefore" onclick="switchProgTab('daybefore')">Day Before Yesterday <span class="cnt" id="pcnt-daybefore">0</span></button>
+          <button type="button" class="pill" data-ptab="all" onclick="switchProgTab('all')">All Completed <span class="cnt" id="pcnt-all">0</span></button>
+        </div>
+      </div>
+      <div class="prog-filters no-print">
+        <select id="progFilterTaluk" aria-label="Filter by Taluk" onchange="resetProgLimitAndRender()">
+          <option value="ALL">All 7 Taluks</option>
+        </select>
+        <select id="progFilterDept" aria-label="Filter by Department" onchange="resetProgLimitAndRender()">
+          <option value="ALL">All Departments</option>
+        </select>
+      </div>
+      <div id="progCompletedArea"></div>
+    </div>
 
-  <div id="pwPendingArea"></div>
-
-  <div class="actions-bar no-print">
-    <button type="button" class="btn-pdf" id="btnDownloadPwPdfBottom" onclick="downloadPwPendingPDF(this)">Download PDF</button>
-    <button type="button" class="btn-sec" onclick="exportPwPendingCSV()">Export PW Pending CSV</button>
-    <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    <div class="actions-bar no-print">
+      <button type="button" class="btn-sec" onclick="window.print()">Print Report</button>
+    </div>
   </div>
 </section>
 
@@ -1105,7 +1149,8 @@ function switchModule(mod, skipHash) {
   if (activeModule === 'prog') {
     renderProgress();
   } else if (activeModule === 'f2pend') {
-    renderPwPending();
+    if (activeF2SubTab === 'completed') renderCompletedList();
+    else renderPwPending();
   } else {
     renderSupervision();
   }
@@ -1388,10 +1433,29 @@ function populateProgFilters() {
   if (depts.includes(curD)) dSel.value = curD;
 }
 
+let activeF2SubTab = 'pending';
+
+function switchF2SubTab(sub) {
+  activeF2SubTab = sub === 'completed' ? 'completed' : 'pending';
+  document.querySelectorAll('.f2-subtab').forEach(el => {
+    const isAct = el.dataset.f2sub === activeF2SubTab;
+    el.classList.toggle('active', isAct);
+    el.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
+  document.querySelectorAll('.f2-subview').forEach(el => {
+    el.classList.toggle('active', el.id === 'f2SubView-' + activeF2SubTab);
+  });
+  if (activeF2SubTab === 'completed') {
+    renderCompletedList();
+  } else {
+    renderPwPending();
+  }
+}
+
 function switchProgTab(tab) {
   activeProgTab = tab;
   progVisibleLimit = PAGE_SIZE;
-  document.querySelectorAll('#view-prog .pill').forEach(el => {
+  document.querySelectorAll('#completedDetailsCard .pill').forEach(el => {
     el.classList.toggle('active', el.dataset.ptab === tab);
   });
   renderCompletedList();
@@ -1453,7 +1517,6 @@ function renderProgress() {
     </tr>`;
 
   renderWorkloadChart();
-  renderCompletedList();
 }
 
 function renderWorkloadChart() {
@@ -1553,8 +1616,7 @@ function getFilteredProgRows() {
   const deptVal = document.getElementById('progFilterDept').value;
 
   let source;
-  if (activeProgTab === 'f1pend') source = F1_PEND_DATA;
-  else if (activeProgTab === 'today') source = COMP_DATA.filter(r => r.date_disp === TODAY_DISP);
+  if (activeProgTab === 'today') source = COMP_DATA.filter(r => r.date_disp === TODAY_DISP);
   else if (activeProgTab === 'yesterday') source = COMP_DATA.filter(r => r.date_disp === YESTERDAY_DISP);
   else if (activeProgTab === 'daybefore') source = COMP_DATA.filter(r => r.date_disp === DAY_BEFORE_DISP);
   else source = COMP_DATA;
@@ -1584,7 +1646,6 @@ function renderCompletedList() {
   document.getElementById('pcnt-yesterday').textContent = cYest;
   document.getElementById('pcnt-daybefore').textContent = cDayBefore;
   document.getElementById('pcnt-all').textContent = COMP_DATA.length;
-  document.getElementById('pcnt-f1pend').textContent = F1_PEND_DATA.length;
 
   const rows = getFilteredProgRows();
   const area = document.getElementById('progCompletedArea');
@@ -1686,7 +1747,17 @@ function exportCompletedCSV() {
 }
 
 
-/* ================= MODULE 3: FORM 2 PENDING — PW WHATSAPP REPORT ================= */
+/* ================= MODULE 3: FORM 2 PROGRESS — PW PENDING TABLE & PDF ================= */
+function normalizeCropName(c) {
+  return String(c || '').trim().replace(/\s*\((ನೀರಾವರಿ|ಮಳೆಆಶ್ರಿತ|ಅನಿರ್ದಿಷ್ಟ)\)\s*$/, '').trim();
+}
+
+function makePwIdentityKey(tid, pw, phone) {
+  const ph = sanitizePhone(phone);
+  if (ph && ph.length >= 8) return `${tid}|PH:${ph}`;
+  return `${tid}|NM:${String(pw || '').trim().toUpperCase()}`;
+}
+
 function populatePwFilters() {
   const tSel = document.getElementById('pwFilterTaluk');
   const dSel = document.getElementById('pwFilterDept');
@@ -1724,7 +1795,7 @@ function populatePwCropDropdown() {
     const x = ALL_PEND_DATA[i];
     if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
     totalForT++;
-    const c = x.crop || 'Unknown';
+    const c = normalizeCropName(x.crop) || 'Unknown';
     cropCounts[c] = (cropCounts[c] || 0) + 1;
   }
 
@@ -1746,72 +1817,90 @@ function getPwFilteredGroups() {
   const dVal = document.getElementById('pwFilterDept').value;
   const sortBy = document.getElementById('pwSortBy').value;
 
-  const filtered = [];
-  let overdueCnt = 0;
-  const villSet = new Set();
+  // Build lookup of completed counts by (tid + PW phone/name + normalized crop)
+  const compCounts = new Map();
+  for (let i = 0; i < COMP_DATA.length; i++) {
+    const r = COMP_DATA[i];
+    if (tVal !== 'ALL' && String(r.tid) !== tVal) continue;
+    const normC = normalizeCropName(r.crop);
+    if (cVal !== 'ALL' && normC !== cVal) continue;
+    if (dVal !== 'ALL' && r.dept !== dVal) continue;
+    const k = `${makePwIdentityKey(r.tid, r.pw, r.phone)}|${normC}`;
+    compCounts.set(k, (compCounts.get(k) || 0) + 1);
+  }
 
+  // Group pending records by (tid + PW phone/name + normalized crop)
+  const map = new Map();
+  let totalPending = 0;
   for (let i = 0; i < ALL_PEND_DATA.length; i++) {
     const x = ALL_PEND_DATA[i];
     if (tVal !== 'ALL' && String(x.tid) !== tVal) continue;
-    if (cVal !== 'ALL' && x.crop !== cVal) continue;
+    const normC = normalizeCropName(x.crop) || 'Unknown';
+    if (cVal !== 'ALL' && normC !== cVal) continue;
     if (dVal !== 'ALL' && x.dept !== dVal) continue;
-    const diff = daysDiffFromToday(x.date);
-    if (diff !== null && diff < 0) overdueCnt++;
-    if (x.village) villSet.add(x.taluk + '|' + x.village);
-    filtered.push({ ...x, diff });
-  }
-
-  const map = new Map();
-  for (let i = 0; i < filtered.length; i++) {
-    const x = filtered[i];
-    const key = `${x.tid}|${(x.pw || '').toUpperCase()}|${x.phone || ''}`;
+    totalPending++;
+    const pwKey = makePwIdentityKey(x.tid, x.pw, x.phone);
+    const key = `${pwKey}|${normC}`;
     if (!map.has(key)) {
       map.set(key, {
+        key,
+        pwKey,
         tid: x.tid,
         taluk: x.taluk,
         pw: x.pw || 'Unknown',
-        phone: x.phone || '',
+        phone: sanitizePhone(x.phone),
         dept: x.dept || '',
         desig: x.desig || '',
-        hoblis: new Set(),
-        villages: new Set(),
-        crops: new Map(),
-        exps: [],
-        overdue: 0
+        crop: normC,
+        completed: compCounts.get(key) || 0,
+        pending: 0,
+        total: 0
       });
     }
     const g = map.get(key);
-    if (x.hobli) g.hoblis.add(x.hobli);
-    if (x.village) g.villages.add(x.village);
-    if (x.crop) g.crops.set(x.crop, (g.crops.get(x.crop) || 0) + 1);
-    if (x.diff !== null && x.diff < 0) g.overdue++;
-    g.exps.push(x);
+    g.pending++;
+    if ((!g.pw || g.pw === 'Unknown') && x.pw) g.pw = x.pw;
+    if (!g.phone && x.phone) g.phone = sanitizePhone(x.phone);
   }
 
   const groups = Array.from(map.values());
+  let totalCompleted = 0;
+  let totalAssigned = 0;
+  const uniquePws = new Set();
+
   groups.forEach(g => {
-    g.exps.sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
+    g.total = g.completed + g.pending;
+    totalCompleted += g.completed;
+    totalAssigned += g.total;
+    uniquePws.add(g.pwKey);
   });
 
   if (sortBy === 'asc') {
-    groups.sort((a, b) => a.exps.length - b.exps.length || a.pw.localeCompare(b.pw));
+    groups.sort((a, b) => a.pending - b.pending || a.pw.localeCompare(b.pw) || a.crop.localeCompare(b.crop));
   } else if (sortBy === 'name') {
-    groups.sort((a, b) => a.pw.localeCompare(b.pw) || b.exps.length - a.exps.length);
+    groups.sort((a, b) => a.pw.localeCompare(b.pw) || a.crop.localeCompare(b.crop) || b.pending - a.pending);
   } else {
-    groups.sort((a, b) => b.exps.length - a.exps.length || b.overdue - a.overdue || a.pw.localeCompare(b.pw));
+    groups.sort((a, b) => b.pending - a.pending || b.total - a.total || a.pw.localeCompare(b.pw));
   }
 
-  return { filtered, groups, overdueCnt, villageCnt: villSet.size, tVal, cVal, dVal };
+  return {
+    groups,
+    totalAssigned,
+    totalCompleted,
+    totalPending,
+    uniquePwCount: uniquePws.size,
+    tVal, cVal, dVal
+  };
 }
 
 function renderPwPending() {
-  const { filtered, groups, overdueCnt, villageCnt, tVal, cVal } = getPwFilteredGroups();
+  const { groups, totalAssigned, totalCompleted, totalPending, uniquePwCount, tVal, cVal } = getPwFilteredGroups();
 
   document.getElementById('pwStatStrip').innerHTML = `
-    <div class="kpi k-red"><div class="k-lbl">Form 2 Pending</div><div class="k-val">${filtered.length.toLocaleString()}</div><div class="k-sub">${cVal === 'ALL' ? 'All Crops' : escapeHtml(cVal)}</div></div>
-    <div class="kpi"><div class="k-lbl">Primary Workers</div><div class="k-val">${groups.length.toLocaleString()}</div><div class="k-sub">To Follow Up</div></div>
-    <div class="kpi"><div class="k-lbl">Villages</div><div class="k-val">${villageCnt.toLocaleString()}</div><div class="k-sub">Active Locations</div></div>
-    <div class="kpi k-amber"><div class="k-lbl">Overdue</div><div class="k-val">${overdueCnt.toLocaleString()}</div><div class="k-sub">Harvest Date Passed</div></div>
+    <div class="kpi"><div class="k-lbl">Total Assigned</div><div class="k-val">${totalAssigned.toLocaleString()}</div><div class="k-sub">${cVal === 'ALL' ? 'All Crops' : escapeHtml(cVal)}</div></div>
+    <div class="kpi k-green"><div class="k-lbl">Completed</div><div class="k-val">${totalCompleted.toLocaleString()}</div><div class="k-sub">${totalAssigned ? ((totalCompleted / totalAssigned) * 100).toFixed(1) : '0.0'}% Done</div></div>
+    <div class="kpi k-red"><div class="k-lbl">Pending</div><div class="k-val">${totalPending.toLocaleString()}</div><div class="k-sub">Remaining Form 2</div></div>
+    <div class="kpi"><div class="k-lbl">Primary Workers</div><div class="k-val">${uniquePwCount.toLocaleString()}</div><div class="k-sub">${groups.length} Rows</div></div>
   `;
 
   const area = document.getElementById('pwPendingArea');
@@ -1821,55 +1910,25 @@ function renderPwPending() {
   }
 
   const showTalukCol = (tVal === 'ALL');
-  const showCropCol = (cVal === 'ALL');
   const tObj = TALUK_MASTER.find(t => String(t.id) === tVal);
   const hdrTitle = tObj ? `${tObj.nameEn} (${tObj.nameKn})` : 'Mandya District — All 7 Taluks';
-  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${groups.length} Primary Workers · ${filtered.length} Pending Experiments`;
+  const hdrSub = `${cVal === 'ALL' ? 'All Crops' : cVal} · ${uniquePwCount} Primary Workers · ${totalPending} Pending`;
   const siMob = tObj ? TALUK_SI_MOBILE[tObj.nameKn] : '';
   const siBadge = siMob ? `<a class="si-phone-badge" href="tel:${siMob}">SI Mobile: ${siMob}</a>` : '';
 
-  const mobileRows = groups.map((g, idx) => {
-    const vText = Array.from(g.villages).join(', ');
-    const hText = Array.from(g.hoblis).join(', ');
-    const cropText = Array.from(g.crops.entries()).map(([k, v]) => `${k} (${v})`).join(', ');
-    const expIds = g.exps.map(e => `${e.id}${e.date_disp ? ' [' + e.date_disp + ']' : ''}`).join(', ');
-    return `
-      <div class="exp-item">
-        <div class="exp-top">
-          <div class="exp-left">
-            <span class="exp-id">#${idx + 1}</span>
-            <strong style="color:var(--navy);font-size:0.9rem;">${escapeHtml(g.pw)}</strong>
-            ${g.desig ? `<span class="badge b-sup">${escapeHtml(g.desig)}</span>` : ''}
-          </div>
-          <span class="badge b-today">${g.exps.length} Pending</span>
-        </div>
-        <div class="exp-mid">${showTalukCol ? `<strong>${escapeHtml(g.taluk)}</strong> · ` : ''}${escapeHtml(hText)} · ${escapeHtml(vText)}</div>
-        <div class="exp-meta">${escapeHtml(cropText)}${g.overdue ? ` · <strong style="color:var(--purple);">${g.overdue} Overdue</strong>` : ''}</div>
-        <div class="exp-meta">Exp IDs: ${escapeHtml(expIds)}</div>
-        <div class="exp-bottom">
-          <span class="pw-name" style="color:var(--muted);">${escapeHtml(g.dept)}</span>
-          ${g.phone ? `<a class="call-btn" href="tel:${escapeHtml(g.phone)}">${escapeHtml(g.phone)}</a>` : ''}
-        </div>
-      </div>`;
-  }).join('');
+  const rowsHtml = groups.map((g, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      ${showTalukCol ? `<td><strong>${escapeHtml(g.taluk)}</strong></td>` : ''}
+      <td><strong>${escapeHtml(g.pw)}</strong>${g.desig ? `<div style="font-size:0.72rem;color:var(--muted);">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div>` : ''}</td>
+      <td>${g.phone ? `<a class="phone-link" href="tel:${escapeHtml(g.phone)}">${escapeHtml(g.phone)}</a>` : '-'}</td>
+      <td>${escapeHtml(g.crop)}</td>
+      <td class="num"><strong>${g.total}</strong></td>
+      <td class="num" style="color:var(--green);font-weight:800;">${g.completed}</td>
+      <td class="num" style="color:var(--red);font-weight:800;">${g.pending}</td>
+    </tr>`).join('');
 
-  const desktopRows = groups.map((g, idx) => {
-    const vText = Array.from(g.villages).join(', ');
-    const hText = Array.from(g.hoblis).join(', ');
-    const cropText = Array.from(g.crops.entries()).map(([k, v]) => `${k} (${v})`).join(', ');
-    const expIds = g.exps.map(e => `${e.id}${e.date_disp ? ' (' + e.date_disp.slice(0, 5) + ')' : ''}`).join(', ');
-    return `
-      <tr>
-        <td>${idx + 1}</td>
-        ${showTalukCol ? `<td><strong>${escapeHtml(g.taluk)}</strong></td>` : ''}
-        <td><strong>${escapeHtml(g.pw)}</strong><div style="font-size:0.73rem;color:var(--muted);">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div></td>
-        <td>${g.phone ? `<a class="phone-link" href="tel:${escapeHtml(g.phone)}">${escapeHtml(g.phone)}</a>` : '-'}</td>
-        <td style="white-space:normal;max-width:210px;"><strong>${escapeHtml(vText)}</strong><div style="font-size:0.73rem;color:var(--muted);">${escapeHtml(hText)}</div></td>
-        ${showCropCol ? `<td style="white-space:normal;max-width:160px;">${escapeHtml(cropText)}</td>` : ''}
-        <td class="num"><strong style="color:var(--red);font-size:0.95rem;">${g.exps.length}</strong>${g.overdue ? `<div style="font-size:0.7rem;color:var(--purple);font-weight:700;">${g.overdue} overdue</div>` : ''}</td>
-        <td class="pw-exp-list">${escapeHtml(expIds)}</td>
-      </tr>`;
-  }).join('');
+  const footColspan = showTalukCol ? 5 : 4;
 
   area.innerHTML = `
     <section class="group-card">
@@ -1883,27 +1942,27 @@ function renderPwPending() {
           <button type="button" class="btn-pdf" onclick="downloadPwPendingPDF(this)">Download PDF</button>
         </div>
       </div>
-      <div class="mobile-list">${mobileRows}</div>
-      <div class="desktop-table">
+      <div class="always-table">
         <table>
           <thead>
             <tr>
               <th>#</th>
               ${showTalukCol ? '<th>Taluk</th>' : ''}
-              <th>Primary Worker</th>
-              <th>Mobile</th>
-              <th>Village / Hobli</th>
-              ${showCropCol ? '<th>Crops</th>' : ''}
+              <th>PW Name</th>
+              <th>Mobile No</th>
+              <th>Crop Name</th>
+              <th class="num">Total Assigned</th>
+              <th class="num">Completed</th>
               <th class="num">Pending</th>
-              <th>Experiment IDs (Harvest Date)</th>
             </tr>
           </thead>
-          <tbody>${desktopRows}</tbody>
+          <tbody>${rowsHtml}</tbody>
           <tfoot>
             <tr>
-              <td colspan="${(showTalukCol ? 1 : 0) + (showCropCol ? 1 : 0) + 4}">TOTAL (${groups.length} Primary Workers)</td>
-              <td class="num">${filtered.length}</td>
-              <td>${overdueCnt} Overdue</td>
+              <td colspan="${footColspan}">GRAND TOTAL (${uniquePwCount} Primary Workers)</td>
+              <td class="num">${totalAssigned}</td>
+              <td class="num">${totalCompleted}</td>
+              <td class="num">${totalPending}</td>
             </tr>
           </tfoot>
         </table>
@@ -1912,7 +1971,7 @@ function renderPwPending() {
 }
 
 async function downloadPwPendingPDF(btnEl) {
-  const { filtered, groups, overdueCnt, tVal, cVal, dVal } = getPwFilteredGroups();
+  const { groups, totalAssigned, totalCompleted, totalPending, uniquePwCount, tVal, cVal, dVal } = getPwFilteredGroups();
   if (groups.length === 0) {
     showToast('No pending records to generate PDF.');
     return;
@@ -1934,75 +1993,66 @@ async function downloadPwPendingPDF(btnEl) {
   const deptLabel = dVal === 'ALL' ? 'All Departments' : dVal;
   const siMob = tObj ? TALUK_SI_MOBILE[tObj.nameKn] : '';
   const showTalukCol = (tVal === 'ALL');
-  const showCropCol = (cVal === 'ALL');
 
   const rowsHtml = groups.map((g, idx) => {
-    const vText = Array.from(g.villages).join(', ');
-    const hText = Array.from(g.hoblis).join(', ');
-    const cropText = Array.from(g.crops.entries()).map(([k, v]) => `${k} (${v})`).join(', ');
-    const expIds = g.exps.map(e => `${e.id}${e.date_disp ? ' (' + e.date_disp.slice(0, 5) + ')' : ''}`).join(', ');
     const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
     return `<tr style="background:${rowBg};page-break-inside:avoid;">
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:700;">${idx + 1}</td>
-      ${showTalukCol ? `<td style="border:1px solid #cbd5e1;padding:5px 6px;font-weight:700;">${escapeHtml(g.taluk)}</td>` : ''}
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;">
+      <td style="border:1px solid #cbd5e1;padding:6px 6px;text-align:center;font-weight:700;">${idx + 1}</td>
+      ${showTalukCol ? `<td style="border:1px solid #cbd5e1;padding:6px 6px;font-weight:700;">${escapeHtml(g.taluk)}</td>` : ''}
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;">
         <div style="font-weight:700;color:#0f294a;">${escapeHtml(g.pw)}</div>
-        <div style="font-size:9px;color:#475569;">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div>
+        ${g.desig ? `<div style="font-size:9.5px;color:#475569;">${escapeHtml(g.desig)}${g.dept ? ' · ' + escapeHtml(g.dept) : ''}</div>` : ''}
       </td>
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;white-space:nowrap;font-weight:600;">${escapeHtml(g.phone || '-')}</td>
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;">
-        <div style="font-weight:600;">${escapeHtml(vText)}</div>
-        <div style="font-size:9px;color:#475569;">${escapeHtml(hText)}</div>
-      </td>
-      ${showCropCol ? `<td style="border:1px solid #cbd5e1;padding:5px 6px;">${escapeHtml(cropText)}</td>` : ''}
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:800;color:#dc2626;font-size:11px;">${g.exps.length}${g.overdue ? `<div style="font-size:8.5px;color:#6d28d9;font-weight:700;">${g.overdue} overdue</div>` : ''}</td>
-      <td style="border:1px solid #cbd5e1;padding:5px 6px;font-size:9px;color:#334155;line-height:1.35;">${escapeHtml(expIds)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap;font-weight:600;">${escapeHtml(g.phone || '-')}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">${escapeHtml(g.crop)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#0f294a;">${g.total}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#15803d;">${g.completed}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:800;color:#dc2626;">${g.pending}</td>
     </tr>`;
   }).join('');
 
-  const colSpanTotal = (showTalukCol ? 1 : 0) + (showCropCol ? 1 : 0) + 4;
-  const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'position:fixed;left:-99999px;top:0;width:740px;background:#ffffff;color:#0f172a;font-family:"Inter","Noto Sans Kannada",sans-serif;padding:4px 2px;';
-  wrapper.innerHTML = `
-    <div style="border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;">
-      <div style="font-size:15px;font-weight:800;color:#0f294a;text-align:center;">MANDYA DISTRICT — CCE FORM 2 PENDING REPORT (KHARIF 2026-27)</div>
-      <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Remaining Experiments List</div>
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
-        <div><strong>Taluk:</strong> ${escapeHtml(talukTitle)}</div>
-        <div><strong>Crop:</strong> ${escapeHtml(cropLabel)}</div>
-        ${dVal !== 'ALL' ? `<div><strong>Dept:</strong> ${escapeHtml(deptLabel)}</div>` : ''}
-        <div><strong>Date:</strong> ${escapeHtml(TODAY_DISP)}</div>
-        <div><strong>Pending:</strong> <span style="color:#dc2626;font-weight:800;">${filtered.length}</span> (${groups.length} PWs${overdueCnt ? `, ${overdueCnt} Overdue` : ''})</div>
-        ${siMob ? `<div><strong>SI Mobile:</strong> ${escapeHtml(siMob)}</div>` : ''}
+  const footColspan = showTalukCol ? 5 : 4;
+  const pdfHtml = `
+    <div style="width:720px;margin:0 auto;background:#ffffff;color:#0f172a;font-family:'Inter','Noto Sans Kannada',sans-serif;padding:4px 2px;">
+      <div style="border-bottom:2px solid #0f294a;padding-bottom:8px;margin-bottom:10px;">
+        <div style="font-size:15px;font-weight:800;color:#0f294a;text-align:center;">MANDYA DISTRICT — CCE FORM 2 PENDING REPORT (KHARIF 2026-27)</div>
+        <div style="font-size:11px;font-weight:700;color:#334155;text-align:center;margin-top:3px;">Primary Worker-wise Progress &amp; Pending Summary</div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
+          <div><strong>Taluk:</strong> ${escapeHtml(talukTitle)}</div>
+          <div><strong>Crop:</strong> ${escapeHtml(cropLabel)}</div>
+          ${dVal !== 'ALL' ? `<div><strong>Dept:</strong> ${escapeHtml(deptLabel)}</div>` : ''}
+          <div><strong>Date:</strong> ${escapeHtml(TODAY_DISP)}</div>
+          <div><strong>Pending:</strong> <span style="color:#dc2626;font-weight:800;">${totalPending}</span> / ${totalAssigned} (${uniquePwCount} PWs)</div>
+          ${siMob ? `<div><strong>SI Mobile:</strong> ${escapeHtml(siMob)}</div>` : ''}
+        </div>
       </div>
-    </div>
-    <table style="width:100%;border-collapse:collapse;font-size:10px;">
-      <thead>
-        <tr style="background:#0f294a;color:#ffffff;">
-          <th style="border:1px solid #0f294a;padding:6px 5px;text-align:center;width:28px;">#</th>
-          ${showTalukCol ? '<th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;">Taluk</th>' : ''}
-          <th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;">Primary Worker</th>
-          <th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;width:76px;">Mobile</th>
-          <th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;">Village / Hobli</th>
-          ${showCropCol ? '<th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;">Crop</th>' : ''}
-          <th style="border:1px solid #0f294a;padding:6px 5px;text-align:center;width:48px;">Pending</th>
-          <th style="border:1px solid #0f294a;padding:6px 6px;text-align:left;width:165px;">Experiment IDs (Date)</th>
-        </tr>
-      </thead>
-      <tbody>${rowsHtml}</tbody>
-      <tfoot>
-        <tr style="background:#0f294a;color:#ffffff;font-weight:800;">
-          <td colspan="${colSpanTotal}" style="border:1px solid #0f294a;padding:6px 8px;">GRAND TOTAL (${groups.length} Primary Workers)</td>
-          <td style="border:1px solid #0f294a;padding:6px 5px;text-align:center;font-size:11px;">${filtered.length}</td>
-          <td style="border:1px solid #0f294a;padding:6px 6px;">${overdueCnt} Overdue</td>
-        </tr>
-      </tfoot>
-    </table>
-    <div style="margin-top:8px;font-size:9px;color:#475569;text-align:center;">
-      Directorate of Economics and Statistics, Mandya District · Generated on ${escapeHtml(TODAY_DISP)}
-    </div>
-  `;
-  document.body.appendChild(wrapper);
+      <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+        <thead>
+          <tr style="background:#0f294a;color:#ffffff;">
+            <th style="border:1px solid #0f294a;padding:7px 5px;text-align:center;width:32px;">#</th>
+            ${showTalukCol ? '<th style="border:1px solid #0f294a;padding:7px 6px;text-align:left;">Taluk</th>' : ''}
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;">PW Name</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;width:88px;">Mobile No</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:left;">Crop Name</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:72px;">Assigned</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:72px;">Completed</th>
+            <th style="border:1px solid #0f294a;padding:7px 8px;text-align:right;width:66px;">Pending</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot>
+          <tr style="background:#0f294a;color:#ffffff;font-weight:800;">
+            <td colspan="${footColspan}" style="border:1px solid #0f294a;padding:7px 8px;">GRAND TOTAL (${uniquePwCount} Primary Workers)</td>
+            <td style="border:1px solid #0f294a;padding:7px 8px;text-align:right;">${totalAssigned}</td>
+            <td style="border:1px solid #0f294a;padding:7px 8px;text-align:right;">${totalCompleted}</td>
+            <td style="border:1px solid #0f294a;padding:7px 8px;text-align:right;">${totalPending}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="margin-top:8px;font-size:9px;color:#475569;text-align:center;">
+        Directorate of Economics and Statistics, Mandya District · Generated on ${escapeHtml(TODAY_DISP)}
+      </div>
+    </div>`;
 
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -2010,18 +2060,17 @@ async function downloadPwPendingPDF(btnEl) {
     await html2pdf().set({
       margin: [8, 8, 8, 8],
       filename,
-      image: { type: 'jpeg', quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
-    }).from(wrapper).save();
+    }).from(pdfHtml).save();
     showToast('PDF downloaded! Ready to post in WhatsApp.');
   } catch (err) {
     console.error('PDF generation failed:', err);
     showToast('PDF download failed. Opening print dialog instead.');
     window.print();
   } finally {
-    if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
     if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
   }
 }
@@ -2029,16 +2078,9 @@ async function downloadPwPendingPDF(btnEl) {
 function exportPwPendingCSV() {
   const { groups, tVal, cVal } = getPwFilteredGroups();
   if (groups.length === 0) { showToast('No pending records to export.'); return; }
-  const headers = ['Sl.No','Taluk','Primary Worker','Designation','Department','Mobile','Hobli','Villages','Crops','Pending Count','Overdue Count','Experiment IDs'];
+  const headers = ['Sl.No','Taluk','PW Name','Designation','Department','Mobile No','Crop Name','Total Assigned','Completed','Pending'];
   const csv = [headers.join(',')].concat(groups.map((g, i) =>
-    [
-      i + 1, g.taluk, g.pw, g.desig, g.dept, g.phone,
-      Array.from(g.hoblis).join(' | '),
-      Array.from(g.villages).join(' | '),
-      Array.from(g.crops.entries()).map(([k, v]) => `${k}(${v})`).join(' | '),
-      g.exps.length, g.overdue,
-      g.exps.map(e => `${e.id}(${e.date_disp || '-'})`).join('; ')
-    ].map(safeCsvCell).join(',')
+    [i + 1, g.taluk, g.pw, g.desig, g.dept, g.phone, g.crop, g.total, g.completed, g.pending].map(safeCsvCell).join(',')
   )).join('\n');
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
   triggerBlobDownload(blob, `Mandya_F2_Pending_PW_${tVal}_${cVal}_${TODAY_ISO}.csv`);
@@ -2163,7 +2205,7 @@ function processExcelFile(file, targetKind) {
         populatePwFilters();
         renderSupervision();
         renderProgress();
-        if (activeModule === 'f2pend') renderPwPending();
+        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
         if (uiKind !== 'completed') resetUploadCardVisual(uiKind);
         if (GAS_WEB_APP_URL && navigator.onLine) {
           saveOnlineToGoogleSheet('completed', file.name, `${COMP_DATA.length} Completed`);
@@ -2233,7 +2275,7 @@ function processExcelFile(file, targetKind) {
         populatePwFilters();
         renderSupervision();
         renderProgress();
-        if (activeModule === 'f2pend') renderPwPending();
+        if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
         if (uiKind !== 'pending') resetUploadCardVisual(uiKind);
         if (GAS_WEB_APP_URL && navigator.onLine) {
           saveOnlineToGoogleSheet('pending', file.name, `${SUP_DATA.length} Sup Pending · ${allPendSeen.size} Total Pending`);
@@ -2416,7 +2458,7 @@ async function loadOnlineFromGoogleSheet() {
       populatePwFilters();
       renderSupervision();
       if (activeModule === 'prog') renderProgress();
-      if (activeModule === 'f2pend') renderPwPending();
+      if (activeModule === 'f2pend') { if (activeF2SubTab === 'completed') renderCompletedList(); else renderPwPending(); }
     }
   } catch (err) {
     console.warn('Online sync fetch skipped:', err);
@@ -2487,4 +2529,3 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-Formatting WhatsApp export options
